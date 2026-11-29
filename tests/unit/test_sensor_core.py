@@ -777,6 +777,7 @@ class TestBluetoothOutputSensor:
         coordinator.player.host = "192.168.1.100"
         coordinator.player.audio_output_mode = "Bluetooth"
         coordinator.player.is_bluetooth_output_active = True
+        coordinator.player.is_audio_cast_active = False
 
         config_entry = MagicMock(spec=ConfigEntry)
         config_entry.unique_id = "test-uuid"
@@ -786,9 +787,11 @@ class TestBluetoothOutputSensor:
 
         attrs = sensor.extra_state_attributes
         assert "hardware_output_mode" in attrs
-        assert "audio_cast_active" in attrs
         assert attrs["hardware_output_mode"] == "Bluetooth"
-        assert attrs["audio_cast_active"] is True
+        assert attrs["audio_cast_active"] is False
+
+        coordinator.player.is_audio_cast_active = True
+        assert sensor.extra_state_attributes["audio_cast_active"] is True
 
 
 class TestAudioQualitySensorCodec:

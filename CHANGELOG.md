@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- The Bluetooth Output sensor's `audio_cast_active` attribute reads the DLNA cast flag. It no longer copies the Bluetooth output state ([#331](https://github.com/mjcumming/wiim/issues/331)). Requires a pywiim release that provides `Player.is_audio_cast_active`.
+
 ## [1.1.8] - 2026-11-26
 
 ### Added
