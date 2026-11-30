@@ -403,7 +403,7 @@ class WiiMBluetoothOutputSensor(WiimEntity, SensorEntity):
         player = self.coordinator.player
         return {
             "hardware_output_mode": player.audio_output_mode or "Unknown",
-            "audio_cast_active": player.is_bluetooth_output_active,
+            "audio_cast_active": player.is_audio_cast_active,
         }
 
 
