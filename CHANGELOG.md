@@ -1,10 +1,16 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.9] - 2026-11-29
 
 ### Fixed
 
-- The Bluetooth Output sensor's `audio_cast_active` attribute reads the DLNA cast flag. It no longer copies the Bluetooth output state ([#331](https://github.com/mjcumming/wiim/issues/331)). Requires a pywiim release that provides `Player.is_audio_cast_active`.
+- The Bluetooth Output sensor's `audio_cast_active` attribute reads the DLNA cast flag ([#331](https://github.com/mjcumming/wiim/issues/331)). Requires pywiim 3.0.7.
+- Selecting a switched-off Bluetooth output reports an error. The speaker can still be unavailable while that connect call runs ([#332](https://github.com/mjcumming/wiim/issues/332)). From pywiim 3.0.7.
+- Album art can be shown when the server includes a charset on the image type. From pywiim 3.0.7.
+
+### Changed
+
+- **Dependency**: `pywiim` **3.0.7**.
 
 ## [1.1.8] - 2026-11-26
 
