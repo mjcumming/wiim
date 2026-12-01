@@ -1,17 +1,21 @@
 """WiiM switch platform.
 
-Provides toggle controls for device features like subwoofer output and 12V trigger.
+Provides toggle controls for device features like subwoofer output and 12V trigger,
+and one switch per DLNA renderer the speaker can cast to (DLNA Out).
 """
 
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from pywiim import DlnaRenderer
 
 from .const import DOMAIN
 from .coordinator import WiiMCoordinator
@@ -52,6 +56,10 @@ async def async_setup_entry(
         _LOGGER.debug("Skipping subwoofer switch entity - error checking support: %s", err)
 
     async_add_entities(entities)
+
+    # DLNA Out: one switch per renderer the speaker lists, added as renderers show up
+    async_add_dlna_out_switches(coordinator, config_entry, async_add_entities)
+
     device_name = player.name or config_entry.title or "WiiM Speaker"
     _LOGGER.debug("Created %d switch entities for %s", len(entities), device_name)
 
@@ -271,3 +279,131 @@ class WiiMMainSpeakerBassSwitch(WiimEntity, SwitchEntity):
         """Handle updated data from coordinator."""
         self._update_state_from_cache()
         super()._handle_coordinator_update()
+
+
+def dlna_renderers_by_name(player: Any) -> dict[str, DlnaRenderer]:
+    """Return the DLNA renderers the speaker lists now, by name.
+
+    The name is the key because the speaker can give a renderer a new id. A renderer
+    without a name, and a name listed more than once, cannot be told apart and are
+    left out. Support comes from pywiim (ADR 0006/0007).
+    """
+    if not player.supports_dlna_out:
+        return {}
+    renderers = player.dlna_renderers or ()
+    counts = Counter(renderer.name for renderer in renderers)
+    return {renderer.name: renderer for renderer in renderers if renderer.name and counts[renderer.name] == 1}
+
+
+@callback
+def async_add_dlna_out_switches(
+    coordinator: WiiMCoordinator,
+    config_entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Add a DLNA Out switch for each renderer, now and when one is listed later.
+
+    A renderer the speaker stops listing (a TV that is off) keeps its switch, which is
+    unavailable until the renderer is listed again. Nothing is removed.
+    """
+    client = coordinator.player.client
+    # None means the connect-time probe was inconclusive; pywiim sets True on the
+    # first good list read (pywiim ADR 026). Only False rules DLNA Out out.
+    if not client or client.capabilities.get("supports_dlna_out", False) is False:
+        return
+
+    known: set[str] = set()
+    warned: set[str] = set()
+
+    @callback
+    def _add_new_renderers() -> None:
+        player = coordinator.player
+        by_name = dlna_renderers_by_name(player)
+
+        if player.supports_dlna_out:
+            listed = {renderer.name for renderer in player.dlna_renderers or () if renderer.name}
+            for name in sorted(listed - by_name.keys() - warned):
+                warned.add(name)
+                _LOGGER.warning(
+                    "%s lists more than one DLNA renderer named '%s'; no DLNA Out switch is available "
+                    "for that name. Give the renderers different names to get a switch for each",
+                    player.name or config_entry.title or "WiiM Speaker",
+                    name,
+                )
+
+        new = [name for name in by_name if name not in known]
+        if new:
+            known.update(new)
+            async_add_entities([WiiMDlnaOutSwitch(coordinator, config_entry, name) for name in new])
+
+    _add_new_renderers()
+    config_entry.async_on_unload(coordinator.async_add_listener(_add_new_renderers))
+
+
+class WiiMDlnaOutSwitch(WiimEntity, SwitchEntity):
+    """Switch that casts the speaker's audio to one DLNA renderer (DLNA Out).
+
+    On is ``enable_dlna_renderer``, off is ``disable_dlna_renderer`` and the state is the
+    renderer's ``selected`` flag, read from pywiim each time. Several renderers can be on
+    at once. The switch belongs to the renderer's name; the id is looked up in the
+    latest list for every command and is not kept.
+    """
+
+    _attr_icon = "mdi:cast-audio"
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: WiiMCoordinator, config_entry: ConfigEntry, renderer_name: str) -> None:
+        """Initialize the switch for the renderer with this name."""
+        super().__init__(coordinator, config_entry)
+        uuid = config_entry.unique_id or coordinator.player.host
+        self._renderer_name = renderer_name
+        self._attr_unique_id = f"{uuid}_dlna_out_{renderer_name}"
+        self._attr_name = f"DLNA Out {renderer_name}"
+
+    @property
+    def _renderer(self) -> DlnaRenderer | None:
+        """Return the renderer as the speaker lists it now, or None while it is not listed."""
+        return dlna_renderers_by_name(self.coordinator.player).get(self._renderer_name)
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return True while the speaker casts to this renderer."""
+        renderer = self._renderer
+        return renderer.selected if renderer else None
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while the speaker is offline, DLNA Out is off in the app or the renderer is not listed."""
+        return (
+            self.coordinator.last_update_success
+            and self.coordinator.player.dlna_out_enabled is not False
+            and self._renderer is not None
+        )
+
+    async def _async_set_casting(self, cast: bool) -> None:
+        """Start or stop casting to this renderer. pywiim updates the state after an accepted command."""
+        renderer = self._renderer
+        if renderer is None:
+            raise HomeAssistantError(f"{self._renderer_name} is not listed for DLNA Out right now")
+
+        player = self.coordinator.player
+        operation = f"cast to {self._renderer_name}" if cast else f"stop casting to {self._renderer_name}"
+        try:
+            async with self.wiim_command(operation):
+                if cast:
+                    await player.enable_dlna_renderer(renderer.id)
+                else:
+                    await player.disable_dlna_renderer(renderer.id)
+        except ValueError as err:
+            # pywiim sends nothing for an id with characters other than A-Z, a-z, 0-9, '_' and '-'
+            raise HomeAssistantError(
+                f"Failed to {operation}: the speaker reported a renderer id that cannot be used"
+            ) from err
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Start casting to this renderer."""
+        await self._async_set_casting(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Stop casting to this renderer."""
+        await self._async_set_casting(False)

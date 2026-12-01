@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- A switch for each DLNA renderer the speaker can cast to with DLNA Out, such as **DLNA Out Living Room** ([#333](https://github.com/mjcumming/wiim/issues/333)). On starts casting to that renderer, off stops it, and several can be on at once. The switches exist only when the speaker supports DLNA Out. A renderer that is listed later, such as a TV that is switched on, gets its switch without a restart, about a minute after the speaker lists it. A renderer the speaker no longer lists keeps its switch, which is unavailable until the renderer is back. Every switch is unavailable while **Enable DLNA Out** is off in the WiiM Home app; turning it on there is picked up within about five minutes. Choosing an output in the Audio Output Mode select ends casting, and the switches turn off. A switch belongs to the renderer's name: a renamed renderer gets a new switch, and two renderers with the same name get none until one is renamed. The speaker's diagnostics download has a `dlna_out` section with the renderer ids masked and the names kept. Scanning for renderers, the renderer's volume and the Enable DLNA Out setting stay in the app. Requires pywiim 3.0.9.
+
+### Changed
+
+- **Dependency**: `pywiim` **3.0.9**. A WiiM speaker that supports DLNA Out and has it enabled in the WiiM Home app is asked for its renderer list once a minute, whether or not it is casting.
+
 ## [1.1.9] - 2026-11-29
 
 ### Fixed
