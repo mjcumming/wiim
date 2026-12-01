@@ -18,7 +18,7 @@ from custom_components.wiim.switch import (
     WiiMDlnaOutSwitch,
     async_add_dlna_out_switches,
     async_setup_entry,
-    dlna_renderers_by_name,
+    dlna_renderers_by_id,
 )
 
 # Fake ids; real ones are not kept in the repo
@@ -94,8 +94,15 @@ def run_update(coordinator) -> None:
     coordinator.async_add_listener.call_args.args[0]()
 
 
-def switch_for(coordinator, config_entry, name: str = "Living Room") -> WiiMDlnaOutSwitch:
-    return WiiMDlnaOutSwitch(coordinator, config_entry, name)
+def switch_for(coordinator, config_entry, target: DlnaRenderer | None = None) -> WiiMDlnaOutSwitch:
+    entity = WiiMDlnaOutSwitch(coordinator, config_entry, target or receiver())
+    entity.async_write_ha_state = MagicMock()
+    return entity
+
+
+def update(entity: WiiMDlnaOutSwitch) -> None:
+    """Deliver a coordinator update to one switch."""
+    entity._handle_coordinator_update()
 
 
 # ------------------------------------------------------------------ creation
@@ -201,11 +208,34 @@ async def test_switch_platform_adds_the_switches(coordinator, config_entry):
     assert names(add) == ["DLNA Out Living Room", "DLNA Out OFFICE-PC"]
 
 
-# ------------------------------------------------- names that cannot be used
+# ------------------------------------------------------- names and ids
 
 
-def test_renderer_without_a_name_gets_no_switch(coordinator, config_entry):
+def test_renderer_without_a_name_gets_a_plain_switch(coordinator, config_entry):
     coordinator.player.dlna_renderers = (receiver(), renderer("", PC_ID))
+    add = MagicMock()
+
+    async_add_dlna_out_switches(coordinator, config_entry, add)
+
+    assert names(add) == ["DLNA Out Living Room", "DLNA Out"]
+
+
+def test_two_renderers_with_one_name_are_two_switches(coordinator, config_entry, caplog):
+    coordinator.player.dlna_renderers = (renderer("TV", PC_ID, selected=True), renderer("TV", TV_ID))
+    add = MagicMock()
+
+    with caplog.at_level(logging.WARNING, logger="custom_components.wiim.switch"):
+        async_add_dlna_out_switches(coordinator, config_entry, add)
+
+    first, second = created(add)
+    assert names(add) == ["DLNA Out TV", "DLNA Out TV"]
+    assert first.unique_id != second.unique_id
+    assert (first.is_on, second.is_on) == (True, False)
+    assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
+
+
+def test_renderer_without_an_id_gets_no_switch(coordinator, config_entry):
+    coordinator.player.dlna_renderers = (receiver(), renderer("No id", ""))
     add = MagicMock()
 
     async_add_dlna_out_switches(coordinator, config_entry, add)
@@ -213,48 +243,23 @@ def test_renderer_without_a_name_gets_no_switch(coordinator, config_entry):
     assert names(add) == ["DLNA Out Living Room"]
 
 
-def test_name_listed_twice_gets_no_switch_and_one_warning(coordinator, config_entry, caplog):
-    coordinator.player.dlna_renderers = (receiver(), renderer("TV", PC_ID), renderer("TV", TV_ID))
-    add = MagicMock()
+def test_renderers_by_id(coordinator):
+    coordinator.player.dlna_renderers = (receiver(), renderer("", PC_ID), renderer("No id", ""))
 
-    with caplog.at_level(logging.WARNING, logger="custom_components.wiim.switch"):
-        async_add_dlna_out_switches(coordinator, config_entry, add)
-        run_update(coordinator)
-
-    assert names(add) == ["DLNA Out Living Room"]
-    warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
-    assert len(warnings) == 1
-    assert "TV" in warnings[0]
-    assert PC_ID not in warnings[0] and TV_ID not in warnings[0]
-
-
-def test_existing_switch_is_unavailable_while_its_name_is_listed_twice(coordinator, config_entry):
-    entity = switch_for(coordinator, config_entry)
-    assert entity.available is True
-
-    coordinator.player.dlna_renderers = (receiver(), renderer("Living Room", TV_ID))
-
-    assert entity.available is False
-    assert entity.is_on is None
-
-
-def test_renderers_by_name(coordinator):
-    coordinator.player.dlna_renderers = (receiver(), renderer("", PC_ID), renderer("TV", TV_ID), renderer("TV", "9"))
-
-    assert dlna_renderers_by_name(coordinator.player) == {"Living Room": receiver()}
+    assert dlna_renderers_by_id(coordinator.player) == {RECEIVER_ID: receiver(), PC_ID: renderer("", PC_ID)}
 
 
 @pytest.mark.parametrize("renderers", [None, ()])
-def test_renderers_by_name_when_nothing_is_listed(coordinator, renderers):
+def test_renderers_by_id_when_nothing_is_listed(coordinator, renderers):
     coordinator.player.dlna_renderers = renderers
 
-    assert dlna_renderers_by_name(coordinator.player) == {}
+    assert dlna_renderers_by_id(coordinator.player) == {}
 
 
-def test_renderers_by_name_on_an_unsupported_speaker(coordinator):
+def test_renderers_by_id_on_an_unsupported_speaker(coordinator):
     coordinator.player.supports_dlna_out = False
 
-    assert dlna_renderers_by_name(coordinator.player) == {}
+    assert dlna_renderers_by_id(coordinator.player) == {}
 
 
 # -------------------------------------------------------------- the entity
@@ -263,7 +268,7 @@ def test_renderers_by_name_on_an_unsupported_speaker(coordinator):
 def test_entity_basics(coordinator, config_entry):
     entity = switch_for(coordinator, config_entry)
 
-    assert entity.unique_id == "test-uuid_dlna_out_Living Room"
+    assert entity.unique_id == f"test-uuid_dlna_out_{RECEIVER_ID}"
     assert entity.name == "DLNA Out Living Room"
     assert entity.has_entity_name is True
     assert entity.icon == "mdi:cast-audio"
@@ -271,16 +276,10 @@ def test_entity_basics(coordinator, config_entry):
     assert entity.extra_state_attributes is None
 
 
-def test_unique_id_holds_no_renderer_id(coordinator, config_entry):
-    for entity in (switch_for(coordinator, config_entry), switch_for(coordinator, config_entry, "OFFICE-PC")):
-        assert RECEIVER_ID not in entity.unique_id
-        assert PC_ID not in entity.unique_id
-
-
 def test_unique_id_uses_host_when_entry_has_no_unique_id(coordinator, config_entry):
     config_entry.unique_id = None
 
-    assert switch_for(coordinator, config_entry).unique_id == "192.168.1.100_dlna_out_Living Room"
+    assert switch_for(coordinator, config_entry).unique_id == f"192.168.1.100_dlna_out_{RECEIVER_ID}"
 
 
 def test_switch_is_on_the_speaker_device(coordinator, config_entry):
@@ -307,10 +306,9 @@ def test_state_follows_selected(coordinator, config_entry):
 def test_several_renderers_can_be_on_at_once(coordinator, config_entry):
     coordinator.player.dlna_renderers = (receiver(selected=True), pc(selected=True), tv())
 
-    states = {name: switch_for(coordinator, config_entry, name).is_on for name in ("Living Room", "OFFICE-PC")}
+    states = [switch_for(coordinator, config_entry, target).is_on for target in (receiver(), pc(), tv())]
 
-    assert states == {"Living Room": True, "OFFICE-PC": True}
-    assert switch_for(coordinator, config_entry, "[TV]Bedroom").is_on is False
+    assert states == [True, True, False]
 
 
 # ------------------------------------------------------------ availability
@@ -318,7 +316,7 @@ def test_several_renderers_can_be_on_at_once(coordinator, config_entry):
 
 def test_absent_renderer_is_unavailable_and_comes_back(coordinator, config_entry):
     coordinator.player.dlna_renderers = (receiver(), tv())
-    entity = switch_for(coordinator, config_entry, "[TV]Bedroom")
+    entity = switch_for(coordinator, config_entry, tv())
     assert entity.available is True
 
     coordinator.player.dlna_renderers = (receiver(),)
@@ -387,53 +385,100 @@ async def test_turn_on_enables_the_renderer(coordinator, config_entry):
 async def test_turn_off_disables_the_renderer(coordinator, config_entry):
     coordinator.player.dlna_renderers = (receiver(selected=True), pc(selected=True))
 
-    await switch_for(coordinator, config_entry, "OFFICE-PC").async_turn_off()
+    await switch_for(coordinator, config_entry, pc()).async_turn_off()
 
     coordinator.player.disable_dlna_renderer.assert_awaited_once_with(PC_ID)
     coordinator.player.enable_dlna_renderer.assert_not_awaited()
 
 
-@pytest.mark.asyncio
-async def test_a_new_id_keeps_the_same_switch(coordinator, config_entry):
-    """The speaker can give a renderer a new id; the switch uses the id from the latest list."""
+def test_a_renamed_renderer_keeps_its_switch_with_the_new_name(coordinator, config_entry):
     add = MagicMock()
     async_add_dlna_out_switches(coordinator, config_entry, add)
     entity = created(add)[0]
+    entity.async_write_ha_state = MagicMock()
 
-    coordinator.player.dlna_renderers = (renderer("Living Room", "900000004"), pc())
+    coordinator.player.dlna_renderers = (renderer("[TV] Living Room", RECEIVER_ID, selected=True), pc())
     run_update(coordinator)
+    update(entity)
 
     assert len(created(add)) == 2
+    assert entity.name == "DLNA Out [TV] Living Room"
+    assert entity.unique_id == f"test-uuid_dlna_out_{RECEIVER_ID}"
     assert entity.available is True
-    await entity.async_turn_on()
-    coordinator.player.enable_dlna_renderer.assert_awaited_once_with("900000004")
+    assert entity.is_on is True
+    entity.async_write_ha_state.assert_called_once()
 
 
-def test_a_renamed_renderer_is_a_new_switch(coordinator, config_entry):
+def test_renamed_to_an_empty_name(coordinator, config_entry):
+    entity = switch_for(coordinator, config_entry)
+
+    coordinator.player.dlna_renderers = (renderer("", RECEIVER_ID), pc())
+    update(entity)
+
+    assert entity.name == "DLNA Out"
+
+
+def test_last_known_name_is_kept_while_the_renderer_is_not_listed(coordinator, config_entry):
+    entity = switch_for(coordinator, config_entry)
+    coordinator.player.dlna_renderers = (renderer("Denon", RECEIVER_ID), pc())
+    update(entity)
+
+    coordinator.player.dlna_renderers = (pc(),)
+    update(entity)
+
+    assert entity.available is False
+    assert entity.name == "DLNA Out Denon"
+
+
+@pytest.mark.asyncio
+async def test_a_new_id_is_a_new_switch_and_the_old_one_is_unavailable(coordinator, config_entry):
+    """Seen once on a Pro Plus, cause unknown: the speaker gave a renderer a new id."""
     add = MagicMock()
     async_add_dlna_out_switches(coordinator, config_entry, add)
     old = created(add)[0]
 
-    coordinator.player.dlna_renderers = (renderer("Denon", RECEIVER_ID), pc())
+    coordinator.player.dlna_renderers = (renderer("Living Room", "900000004"), pc())
     run_update(coordinator)
 
-    assert old.available is False
-    assert names(add) == ["DLNA Out Living Room", "DLNA Out OFFICE-PC", "DLNA Out Denon"]
+    assert names(add) == ["DLNA Out Living Room", "DLNA Out OFFICE-PC", "DLNA Out Living Room"]
     new = created(add)[2]
+    assert old.available is False
+    assert old.is_on is None
     assert new.available is True
+    assert new.unique_id == "test-uuid_dlna_out_900000004"
 
-    coordinator.player.dlna_renderers = (receiver(), pc())
-    run_update(coordinator)
+    await new.async_turn_on()
+    coordinator.player.enable_dlna_renderer.assert_awaited_once_with("900000004")
+    with pytest.raises(HomeAssistantError, match="not listed"):
+        await old.async_turn_on()
+    coordinator.player.enable_dlna_renderer.assert_awaited_once()
 
-    assert old.available is True
-    assert new.available is False
-    assert len(created(add)) == 3
+
+@pytest.mark.asyncio
+async def test_commands_use_the_switch_id_and_the_current_name(coordinator, config_entry):
+    entity = switch_for(coordinator, config_entry)
+    coordinator.player.dlna_renderers = (renderer("Denon", RECEIVER_ID), pc())
+    coordinator.player.enable_dlna_renderer.side_effect = WiiMConnectionError("Cannot connect")
+
+    with pytest.raises(HomeAssistantError, match="cast to Denon"):
+        await entity.async_turn_on()
+
+    coordinator.player.enable_dlna_renderer.assert_awaited_once_with(RECEIVER_ID)
+
+
+@pytest.mark.asyncio
+async def test_error_text_for_a_renderer_without_a_name(coordinator, config_entry):
+    coordinator.player.dlna_renderers = (renderer("", RECEIVER_ID),)
+    coordinator.player.disable_dlna_renderer.side_effect = WiiMConnectionError("Cannot connect")
+
+    with pytest.raises(HomeAssistantError, match="stop casting to the DLNA renderer"):
+        await switch_for(coordinator, config_entry, renderer("", RECEIVER_ID)).async_turn_off()
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("method", ["async_turn_on", "async_turn_off"])
 async def test_renderer_not_listed_is_an_error_and_sends_nothing(coordinator, config_entry, method):
-    entity = switch_for(coordinator, config_entry, "[TV]Bedroom")
+    entity = switch_for(coordinator, config_entry, tv())
 
     with pytest.raises(HomeAssistantError, match="not listed"):
         await getattr(entity, method)()
@@ -514,15 +559,15 @@ async def test_switches_register_with_their_names(hass, coordinator, config_entr
     platform = MockEntityPlatform(hass, domain="switch", platform_name=DOMAIN)
     platform.config_entry = entry
     await platform.async_add_entities(
-        [switch_for(coordinator, config_entry, name) for name in ("Living Room", "OFFICE-PC", "[TV]Bedroom")]
+        [WiiMDlnaOutSwitch(coordinator, config_entry, target) for target in (receiver(), pc(), tv())]
     )
 
     registry = er.async_get(hass)
     entities = {entry.unique_id: (entry.entity_id, entry.original_name) for entry in registry.entities.values()}
     assert entities == {
-        "test-uuid_dlna_out_Living Room": ("switch.test_wiim_dlna_out_living_room", "DLNA Out Living Room"),
-        "test-uuid_dlna_out_OFFICE-PC": ("switch.test_wiim_dlna_out_office_pc", "DLNA Out OFFICE-PC"),
-        "test-uuid_dlna_out_[TV]Bedroom": ("switch.test_wiim_dlna_out_tv_bedroom", "DLNA Out [TV]Bedroom"),
+        f"test-uuid_dlna_out_{RECEIVER_ID}": ("switch.test_wiim_dlna_out_living_room", "DLNA Out Living Room"),
+        f"test-uuid_dlna_out_{PC_ID}": ("switch.test_wiim_dlna_out_office_pc", "DLNA Out OFFICE-PC"),
+        f"test-uuid_dlna_out_{TV_ID}": ("switch.test_wiim_dlna_out_tv_bedroom", "DLNA Out [TV]Bedroom"),
     }
     assert hass.states.get("switch.test_wiim_dlna_out_living_room").state == "on"
     assert hass.states.get("switch.test_wiim_dlna_out_office_pc").state == "off"

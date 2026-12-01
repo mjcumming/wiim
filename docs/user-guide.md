@@ -618,13 +618,14 @@ Complete reference for all entities, configuration options, and technical detail
 - `switch.{device_name}_subwoofer` - Subwoofer output on or off
 - `switch.{device_name}_main_speaker_bass` - Whether the main speakers keep their bass when a subwoofer is in use
 - `switch.{device_name}_12v_trigger` - 12V trigger output, on WiiM models that have one
-- `switch.{device_name}_dlna_out_{renderer_name}` - DLNA Out to one DLNA renderer, when the speaker supports DLNA Out. One switch per renderer the speaker lists.
+- `switch.{device_name}_dlna_out_{renderer_name}` - DLNA Out to one DLNA renderer, when the speaker supports DLNA Out. One switch per renderer the speaker lists. The entity id uses the renderer's name at the time the switch was created.
 
 **DLNA Out.** DLNA Out casts the speaker's audio to DLNA renderers on your network, such as a network receiver, a TV or a media player on a PC. Each renderer the speaker lists gets a switch named `DLNA Out <renderer name>`. On starts casting to that renderer, off stops it, and several can be on at once, as in the WiiM Home app.
 
 - **Enable DLNA Out** has to be on in the WiiM Home app (Audio Output). While it is off, every DLNA Out switch is unavailable. After you turn it on, the switches follow within about five minutes.
 - The speaker decides which renderers it lists. A TV is typically listed only while it is on. A renderer that is not listed keeps its switch, which is unavailable until the renderer is back. A renderer listed for the first time gets its switch without a restart, about a minute after the speaker lists it.
-- A switch belongs to the renderer's name. If you rename a renderer, it gets a new switch and the old one stays unavailable. Two renderers with the same name get no switch until one is renamed; the log has a warning.
+- A switch belongs to the renderer's id on the speaker, not to its name. If you rename a renderer, the same switch shows the new name; its entity id stays as it was created. Two renderers with the same name are two switches.
+- Known limitation: if the speaker gives a renderer a new id (seen once on a WiiM Pro Plus, cause unknown), a new switch appears and the old one stays unavailable. Delete the old one and update automations that used it.
 - Switches are never removed automatically. To delete one you no longer need, reload the integration and then delete the entity in Home Assistant.
 - Choosing an output in the **Audio Output Mode** select, a Bluetooth device included, ends casting, and the switches turn off.
 - A change made in the WiiM Home app can take about a minute to show.
