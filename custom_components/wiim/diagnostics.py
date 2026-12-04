@@ -91,6 +91,22 @@ def _ble_remote_diagnostics(player: Any) -> dict[str, Any]:
         return {"error": type(err).__name__}
 
 
+def _dlna_out_diagnostics(player: Any) -> dict[str, Any]:
+    """Return the DLNA Out section. pywiim masks the renderer ids in ``diagnostics_dict()``; names are kept."""
+    try:
+        if not player.supports_dlna_out:
+            return {"supported": False}
+        renderers = player.dlna_renderers
+        return {
+            "supported": True,
+            "enabled": player.dlna_out_enabled,
+            "audio_cast_active": player.is_audio_cast_active,
+            "renderers": None if renderers is None else [renderer.diagnostics_dict() for renderer in renderers],
+        }
+    except Exception as err:
+        return {"error": type(err).__name__}
+
+
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     """Return diagnostics for a config entry (integration overview)."""
     try:
@@ -203,6 +219,7 @@ async def async_get_device_diagnostics(hass: HomeAssistant, entry: ConfigEntry, 
             "supports_display_config": (
                 player.client.capabilities.get("supports_display_config") if player.client else None
             ),
+            "supports_dlna_out": get_client_capability(player, "supports_dlna_out"),
         }
 
         # =================================================================
@@ -328,6 +345,11 @@ async def async_get_device_diagnostics(hass: HomeAssistant, entry: ConfigEntry, 
         ble_remote_info = _ble_remote_diagnostics(player)
 
         # =================================================================
+        # DLNA OUT (pywiim masks the renderer ids)
+        # =================================================================
+        dlna_out_info = _dlna_out_diagnostics(player)
+
+        # =================================================================
         # FIRMWARE UPDATE STATUS
         # =================================================================
         firmware_update = {
@@ -391,6 +413,7 @@ async def async_get_device_diagnostics(hass: HomeAssistant, entry: ConfigEntry, 
             "audio_quality": audio_quality,
             "subwoofer_info": subwoofer_info,
             "ble_remote": ble_remote_info,
+            "dlna_out": dlna_out_info,
             "firmware_update": firmware_update,
             "connection_info": connection_info,
             "coordinator_info": coordinator_info,
