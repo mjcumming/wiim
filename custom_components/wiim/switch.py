@@ -1,7 +1,7 @@
 """WiiM switch platform.
 
 Provides toggle controls for device features like subwoofer output and 12V trigger,
-and one switch per DLNA renderer the speaker can cast to (DLNA Out).
+one switch per DLNA renderer the speaker can cast to (DLNA Out), and the DLNA Out switch.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ async def async_setup_entry(
 
     async_add_entities(entities)
 
-    # DLNA Out: one switch per renderer the speaker lists, added as renderers show up
+    # DLNA Out: the DLNA Out switch, and one switch per renderer, added as renderers show up
     async_add_dlna_out_switches(coordinator, config_entry, async_add_entities)
 
     device_name = player.name or config_entry.title or "WiiM Speaker"
@@ -292,8 +292,12 @@ def dlna_renderers_by_id(player: Any) -> dict[str, DlnaRenderer]:
 
 
 def dlna_out_switch_name(renderer_name: str) -> str:
-    """Return the switch name for a renderer; a renderer without a name is plain "DLNA Out"."""
-    return f"DLNA Out {renderer_name}" if renderer_name else "DLNA Out"
+    """Return the switch name for a renderer.
+
+    A renderer without a name is "DLNA Out renderer": plain "DLNA Out" is the name of the
+    switch for the speaker's setting.
+    """
+    return f"DLNA Out {renderer_name}" if renderer_name else "DLNA Out renderer"
 
 
 @callback
@@ -302,10 +306,11 @@ def async_add_dlna_out_switches(
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Add a DLNA Out switch for each renderer, now and when one is listed later.
+    """Add the DLNA Out switch and a DLNA Out switch for each renderer.
 
-    A renderer the speaker stops listing (a TV that is off) keeps its switch, which is
-    unavailable until the renderer is listed again. Nothing is removed.
+    Renderers are added now and when one is listed later. A renderer the speaker stops
+    listing (a TV that is off) keeps its switch, which is unavailable until the renderer
+    is listed again. Nothing is removed.
     """
     client = coordinator.player.client
     # None means the connect-time probe was inconclusive; pywiim sets True on the
@@ -314,17 +319,21 @@ def async_add_dlna_out_switches(
         return
 
     known: set[str] = set()
+    toggle_added = False
 
     @callback
     def _add_new_renderers() -> None:
-        new = [
-            renderer
-            for renderer_id, renderer in dlna_renderers_by_id(coordinator.player).items()
-            if renderer_id not in known
-        ]
+        nonlocal toggle_added
+        new: list[SwitchEntity] = []
+        if not toggle_added and coordinator.player.supports_dlna_out:
+            toggle_added = True
+            new.append(WiiMDlnaOutToggleSwitch(coordinator, config_entry))
+        for renderer_id, renderer in dlna_renderers_by_id(coordinator.player).items():
+            if renderer_id not in known:
+                known.add(renderer_id)
+                new.append(WiiMDlnaOutSwitch(coordinator, config_entry, renderer))
         if new:
-            known.update(renderer.id for renderer in new)
-            async_add_entities([WiiMDlnaOutSwitch(coordinator, config_entry, renderer) for renderer in new])
+            async_add_entities(new)
 
     _add_new_renderers()
     config_entry.async_on_unload(coordinator.async_add_listener(_add_new_renderers))
@@ -339,7 +348,7 @@ class WiiMDlnaOutSwitch(WiimEntity, SwitchEntity):
     current name and keeps the last one seen while the renderer is not listed.
     """
 
-    _attr_icon = "mdi:cast-audio"
+    _attr_icon = "mdi:dlna"
     _attr_has_entity_name = True
 
     def __init__(self, coordinator: WiiMCoordinator, config_entry: ConfigEntry, renderer: DlnaRenderer) -> None:
@@ -363,7 +372,7 @@ class WiiMDlnaOutSwitch(WiimEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        """Unavailable while the speaker is offline, DLNA Out is off in the app or the renderer is not listed."""
+        """Unavailable while the speaker is offline, DLNA Out is turned off or the renderer is not listed."""
         return (
             self.coordinator.last_update_success
             and self.coordinator.player.dlna_out_enabled is not False
@@ -405,3 +414,45 @@ class WiiMDlnaOutSwitch(WiimEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Stop casting to this renderer."""
         await self._async_set_casting(False)
+
+
+class WiiMDlnaOutToggleSwitch(WiimEntity, SwitchEntity):
+    """The "DLNA Out" switch: the speaker's "Enable DLNA Out" setting.
+
+    While it is off the speaker lists no renderer and every DLNA Out renderer switch is
+    unavailable. Turning it off ends casting. Turning it on makes the speaker list its
+    renderers again, and a renderer that was on before resumes casting by itself. The state
+    is read from pywiim each time; pywiim updates it after an accepted command.
+    """
+
+    _attr_icon = "mdi:dlna"
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: WiiMCoordinator, config_entry: ConfigEntry) -> None:
+        """Initialize the DLNA Out switch."""
+        super().__init__(coordinator, config_entry)
+        uuid = config_entry.unique_id or coordinator.player.host
+        # Renderer switches use "<uuid>_dlna_out_<id>", so this id cannot collide with one.
+        # The id keeps the setting's name in the WiiM Home app.
+        self._attr_unique_id = f"{uuid}_enable_dlna_out"
+        self._attr_name = "DLNA Out"
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return True while DLNA Out is turned on."""
+        return self.coordinator.player.dlna_out_enabled
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while the speaker is offline or the setting has not been read yet."""
+        return self.coordinator.last_update_success and self.coordinator.player.dlna_out_enabled is not None
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn DLNA Out on. A renderer that was on before resumes casting."""
+        async with self.wiim_command("enable casting"):
+            await self.coordinator.player.set_dlna_out_enabled(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn DLNA Out off. This ends casting."""
+        async with self.wiim_command("disable casting"):
+            await self.coordinator.player.set_dlna_out_enabled(False)

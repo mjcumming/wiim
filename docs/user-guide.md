@@ -356,7 +356,7 @@ If a saved PEQ preset is itself named **Off**, it retains that name and the sepa
 
 **Select Output Mode**
 
-DLNA Out is not in this select; each DLNA renderer has its own switch (see **DLNA Out** under Switches). Choosing an output here ends casting.
+While the speaker casts to a DLNA renderer, this select shows **DLNA Out**, as the WiiM Home app does. DLNA Out is in the list only then. It cannot be picked to start casting; each DLNA renderer has its own switch for that (see **DLNA Out** under Switches). Choosing another output here ends casting. When casting ends another way, the select returns to the output the speaker had before, which is not always Line Out.
 
 Available options vary by device. Streamers typically list Line Out / Optical Out / Coax Out (plus USB or HDMI where the hardware has those jacks). **WiiM Sound** and **Sound Lite** list **Speaker Out** (the built-in speakers).
 
@@ -619,19 +619,24 @@ Complete reference for all entities, configuration options, and technical detail
 - `switch.{device_name}_main_speaker_bass` - Whether the main speakers keep their bass when a subwoofer is in use
 - `switch.{device_name}_12v_trigger` - 12V trigger output, on WiiM models that have one
 - `switch.{device_name}_dlna_out_{renderer_name}` - DLNA Out to one DLNA renderer, when the speaker supports DLNA Out. One switch per renderer the speaker lists. The entity id uses the renderer's name at the time the switch was created.
+- `switch.{device_name}_dlna_out` - DLNA Out on or off, the speaker's Enable DLNA Out setting, when the speaker supports DLNA Out.
 
 **DLNA Out.** DLNA Out casts the speaker's audio to DLNA renderers on your network, such as a network receiver, a TV or a media player on a PC. Each renderer the speaker lists gets a switch named `DLNA Out <renderer name>`. On starts casting to that renderer, off stops it, and several can be on at once, as in the WiiM Home app.
 
-- **Enable DLNA Out** has to be on in the WiiM Home app (Audio Output). While it is off, every DLNA Out switch is unavailable. After you turn it on, the switches follow within about five minutes.
+- The **DLNA Out** switch, without a renderer name, is the **Enable DLNA Out** setting in the WiiM Home app (Audio Output). While it is off, every renderer switch is unavailable. Turning it off ends casting, and the sound returns to the output the speaker had before.
+- Turning **DLNA Out** on brings the renderer switches back within about half a minute. A renderer that was on before starts playing again by itself, so turning it on can start playback on a receiver or a TV. If nothing was on before, nothing starts.
+- A change of this setting made in the WiiM Home app shows in Home Assistant within about a minute when it was turned off, and within about five minutes when it was turned on.
 - The speaker decides which renderers it lists. A TV is typically listed only while it is on. A renderer that is not listed keeps its switch, which is unavailable until the renderer is back. A renderer listed for the first time gets its switch without a restart, about a minute after the speaker lists it.
 - A switch belongs to the renderer's id on the speaker, not to its name. If you rename a renderer, the same switch shows the new name; its entity id stays as it was created. Two renderers with the same name are two switches.
 - Known limitation: after a rename, the speaker's own list keeps the old name until the speaker rescans, and the WiiM Home app can show the old name too. The switch follows the speaker's list, so the new name shows up only after that. The switch keeps working meanwhile.
-- Known limitation: if the speaker gives a renderer a new id (seen once on a WiiM Pro Plus, cause unknown), a new switch appears and the old one stays unavailable. Delete the old one and update automations that used it.
-- Switches are never removed automatically. To delete one you no longer need, reload the integration and then delete the entity in Home Assistant.
-- Choosing an output in the **Audio Output Mode** select, a Bluetooth device included, ends casting, and the switches turn off.
+- Known limitation: if the speaker gives a renderer a new id (seen once on a WiiM Pro Plus, cause unknown), a new switch appears and the old one stays unavailable. Automations that used the old one need to be updated. To remove the old switch, reload the integration or restart Home Assistant, then delete it in its settings.
+- Known limitation: if you turn **DLNA Out** off while a renderer is casting, then choose a Bluetooth output, and then turn **DLNA Out** on again, the speaker reports both DLNA Out and the Bluetooth output as active and plays no sound anywhere. Home Assistant shows what the speaker reports: the **DLNA Out** switch on, the renderer switch on, and the **Audio Output Mode** select on the Bluetooth device. To get sound back, choose a hardware output such as Line Out in the select. The WiiM Home app behaves the same way (seen on a WiiM Pro Plus).
+- Switches are never removed automatically.
+- While the speaker casts, the **Audio Output Mode** select shows **DLNA Out**. Choosing another output there, a Bluetooth device included, ends casting, and the renderer switches turn off. When casting ends because the last renderer switch is turned off, the select returns to the output the speaker had before, such as Optical Out. Turning a renderer switch on while a Bluetooth device is the output ends the Bluetooth output.
 - A change made in the WiiM Home app can take about a minute to show.
 - The speaker's diagnostics download has a `dlna_out` section. Renderer ids are masked; renderer names, which can be a PC's host name, are not.
 - Scanning for renderers, the renderer's volume, and the transcoding and latency settings stay in the WiiM Home app.
+- The Bluetooth Output sensor's `hardware_output_mode` attribute reads `DLNA Out` while the speaker casts.
 - Tested on a WiiM Pro Plus (firmware `Linkplay.4.8.833841`). Other models are not tested.
 
 **Numbers** (each is created only when the speaker supports it)

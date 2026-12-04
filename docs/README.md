@@ -111,7 +111,7 @@ These are created only when the speaker supports them:
 
 - Audio Output Mode, EQ Preset, Parametric EQ Preset, RoomFit, Channel, DAC Filter and Standby Timeout selects
 - Subwoofer, Main speaker bass and 12V trigger switches
-- DLNA Out switches, one per DLNA renderer the speaker lists
+- DLNA Out: a switch per DLNA renderer the speaker lists, and a DLNA Out switch for the speaker's setting
 - Subwoofer Level and Channel balance numbers
 - Display light
 - Firmware Update (WiiM devices)

@@ -116,7 +116,8 @@ Select **Configure** on a speaker's entry to change its options:
 | Channel balance number | Left/right balance from -1.0 to 1.0 | When the speaker supports it |
 | Subwoofer switch, Main speaker bass switch, Subwoofer Level number | Turn the subwoofer output on or off, keep bass in the main speakers, and set the subwoofer level from -15 to +15 dB | When the speaker has a subwoofer output |
 | 12V trigger switch | Turns the trigger output on or off | WiiM Ultra, Pro and Pro Plus |
-| DLNA Out switches | One switch per DLNA renderer the speaker lists, such as a network receiver or a TV. On casts the speaker's audio to that renderer, off stops it, and several can be on at once. Unavailable while the renderer is not listed or while Enable DLNA Out is off in the WiiM Home app | When the speaker supports DLNA Out |
+| DLNA Out renderer switches | One switch per DLNA renderer the speaker lists, such as a network receiver or a TV, named `DLNA Out <renderer name>`. On casts the speaker's audio to that renderer, off stops it, and several can be on at once. Unavailable while the renderer is not listed or while the DLNA Out switch is off | When the speaker supports DLNA Out |
+| DLNA Out switch | The speaker's Enable DLNA Out setting, as in the WiiM Home app. Off ends casting and makes the renderer switches unavailable. On brings them back, and a renderer that was on before starts playing again | When the speaker supports DLNA Out |
 | DAC Filter select | Picks the digital filter used for the analog line output | When the speaker reports its filters |
 | Standby Timeout select | How long the speaker stays idle before standby, from 30 seconds to 4 hours, or Never | When the speaker reports the setting |
 | LED light | Turns the status LED on or off | Always |
@@ -158,7 +159,7 @@ The Parametric EQ Preset and RoomFit selects load what you've saved in the WiiM 
 
 On WiiM devices the source list follows the WiiM Home app. An input you renamed there shows its new name, and an input you turned off there is hidden. The Current Input sensor also reports streaming services such as Spotify, so an automation can react when someone starts casting.
 
-The Audio Output Mode select lists the outputs your model has, such as Line Out, Optical Out or Speaker Out. Bluetooth devices you've paired in the WiiM Home app appear in the same list as `BT: <name>`. DLNA Out is not in this list: each DLNA renderer has its own **DLNA Out** switch, and choosing an output here ends casting.
+The Audio Output Mode select lists the outputs your model has, such as Line Out, Optical Out or Speaker Out. Bluetooth devices you've paired in the WiiM Home app appear in the same list as `BT: <name>`. While the speaker casts to a DLNA renderer, the select shows **DLNA Out**, and only then is DLNA Out in the list. It cannot be picked to start casting: each DLNA renderer has its own switch for that. Choosing another output here ends casting. When casting ends another way, the select returns to the output the speaker had before.
 
 ```yaml
 action: select.select_option

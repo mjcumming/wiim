@@ -15,6 +15,7 @@ from pywiim.exceptions import WiiMConnectionError, WiiMError, WiiMRequestError
 from custom_components.wiim.const import DOMAIN
 from custom_components.wiim.diagnostics import async_get_device_diagnostics
 from custom_components.wiim.switch import (
+    WiiMDlnaOutToggleSwitch,
     WiiMDlnaOutSwitch,
     async_add_dlna_out_switches,
     async_setup_entry,
@@ -68,6 +69,7 @@ def coordinator():
     player.dlna_renderers = (receiver(), pc())
     player.enable_dlna_renderer = AsyncMock()
     player.disable_dlna_renderer = AsyncMock()
+    player.set_dlna_out_enabled = AsyncMock()
     coordinator.player = player
     return coordinator
 
@@ -83,6 +85,10 @@ def set_capability(coordinator, flag) -> None:
 
 def created(add: MagicMock) -> list[WiiMDlnaOutSwitch]:
     return [e for call in add.call_args_list for e in call.args[0] if isinstance(e, WiiMDlnaOutSwitch)]
+
+
+def toggles(add: MagicMock) -> list[WiiMDlnaOutToggleSwitch]:
+    return [e for call in add.call_args_list for e in call.args[0] if isinstance(e, WiiMDlnaOutToggleSwitch)]
 
 
 def names(add: MagicMock) -> list[str]:
@@ -188,7 +194,6 @@ def test_no_renderers_yet(coordinator, config_entry):
     async_add_dlna_out_switches(coordinator, config_entry, add)
 
     assert created(add) == []
-    add.assert_not_called()
 
 
 def test_listener_is_removed_on_unload(coordinator, config_entry):
@@ -217,7 +222,7 @@ def test_renderer_without_a_name_gets_a_plain_switch(coordinator, config_entry):
 
     async_add_dlna_out_switches(coordinator, config_entry, add)
 
-    assert names(add) == ["DLNA Out Living Room", "DLNA Out"]
+    assert names(add) == ["DLNA Out Living Room", "DLNA Out renderer"]
 
 
 def test_two_renderers_with_one_name_are_two_switches(coordinator, config_entry, caplog):
@@ -271,7 +276,7 @@ def test_entity_basics(coordinator, config_entry):
     assert entity.unique_id == f"test-uuid_dlna_out_{RECEIVER_ID}"
     assert entity.name == "DLNA Out Living Room"
     assert entity.has_entity_name is True
-    assert entity.icon == "mdi:cast-audio"
+    assert entity.icon == "mdi:dlna"
     assert entity.entity_category is None
     assert entity.extra_state_attributes is None
 
@@ -415,7 +420,14 @@ def test_renamed_to_an_empty_name(coordinator, config_entry):
     coordinator.player.dlna_renderers = (renderer("", RECEIVER_ID), pc())
     update(entity)
 
-    assert entity.name == "DLNA Out"
+    assert entity.name == "DLNA Out renderer"
+
+
+def test_renderer_without_a_name_does_not_take_the_toggle_name(coordinator, config_entry):
+    nameless = WiiMDlnaOutSwitch(coordinator, config_entry, renderer("", RECEIVER_ID))
+
+    assert nameless.name == "DLNA Out renderer"
+    assert nameless.name != toggle_for(coordinator, config_entry).name
 
 
 def test_last_known_name_is_kept_while_the_renderer_is_not_listed(coordinator, config_entry):
@@ -490,10 +502,10 @@ async def test_renderer_not_listed_is_an_error_and_sends_nothing(coordinator, co
 @pytest.mark.asyncio
 async def test_dlna_out_turned_off_in_the_app_is_a_readable_error(coordinator, config_entry):
     coordinator.player.enable_dlna_renderer.side_effect = WiiMRequestError(
-        "DLNA Out is turned off in the WiiM Home app (DLNA Out enable answered Failed)"
+        "DLNA Out is turned off (DLNA Out enable answered Failed)"
     )
 
-    with pytest.raises(HomeAssistantError, match="DLNA Out is turned off in the WiiM Home app"):
+    with pytest.raises(HomeAssistantError, match=r"Failed to cast to Living Room: DLNA Out is turned off \("):
         await switch_for(coordinator, config_entry).async_turn_on()
 
 
@@ -537,6 +549,151 @@ async def test_id_pywiim_refuses_is_a_home_assistant_error(coordinator, config_e
     assert isinstance(excinfo.value.__cause__, ValueError)
 
 
+# ------------------------------------------- the DLNA Out switch (the toggle)
+
+
+def toggle_for(coordinator, config_entry) -> WiiMDlnaOutToggleSwitch:
+    return WiiMDlnaOutToggleSwitch(coordinator, config_entry)
+
+
+def test_toggle_is_added_once_with_the_renderers(coordinator, config_entry):
+    add = MagicMock()
+
+    async_add_dlna_out_switches(coordinator, config_entry, add)
+    coordinator.player.dlna_renderers = (receiver(), pc(), tv())
+    run_update(coordinator)
+    run_update(coordinator)
+
+    assert len(toggles(add)) == 1
+    assert add.call_args_list[0].args[0][0] is toggles(add)[0]
+
+
+def test_toggle_is_added_when_no_renderer_is_listed(coordinator, config_entry):
+    coordinator.player.dlna_renderers = ()
+    coordinator.player.dlna_out_enabled = False
+    add = MagicMock()
+
+    async_add_dlna_out_switches(coordinator, config_entry, add)
+
+    assert len(toggles(add)) == 1
+    assert created(add) == []
+
+
+@pytest.mark.parametrize("capabilities", [{"supports_dlna_out": False}, {}])
+def test_toggle_is_not_added_on_an_unsupported_speaker(coordinator, config_entry, capabilities):
+    coordinator.player.client.capabilities = capabilities
+    coordinator.player.supports_dlna_out = False
+    add = MagicMock()
+
+    async_add_dlna_out_switches(coordinator, config_entry, add)
+
+    assert toggles(add) == []
+
+
+def test_toggle_waits_for_an_inconclusive_probe(coordinator, config_entry):
+    set_capability(coordinator, None)
+    add = MagicMock()
+
+    async_add_dlna_out_switches(coordinator, config_entry, add)
+    assert toggles(add) == []
+
+    set_capability(coordinator, True)
+    run_update(coordinator)
+    run_update(coordinator)
+
+    assert len(toggles(add)) == 1
+
+
+def test_toggle_basics(coordinator, config_entry):
+    entity = toggle_for(coordinator, config_entry)
+
+    assert entity.unique_id == "test-uuid_enable_dlna_out"
+    assert entity.name == "DLNA Out"
+    assert entity.has_entity_name is True
+    assert entity.icon == "mdi:dlna"
+    assert entity.icon == switch_for(coordinator, config_entry).icon
+    assert entity.entity_category is None
+    assert entity.extra_state_attributes is None
+
+
+def test_toggle_unique_id_cannot_collide_with_a_renderer(coordinator, config_entry):
+    """A renderer whose id is the word "enabled" still gets a different unique id."""
+    odd = switch_for(coordinator, config_entry, renderer("Odd", "enabled"))
+
+    assert odd.unique_id != toggle_for(coordinator, config_entry).unique_id
+
+
+@pytest.mark.parametrize(("enabled", "expected"), [(True, True), (False, False)])
+def test_toggle_state_follows_dlna_out_enabled(coordinator, config_entry, enabled, expected):
+    coordinator.player.dlna_out_enabled = enabled
+    entity = toggle_for(coordinator, config_entry)
+
+    assert entity.is_on is expected
+    assert entity.available is True
+
+
+def test_toggle_is_unavailable_before_the_first_read(coordinator, config_entry):
+    coordinator.player.dlna_out_enabled = None
+
+    assert toggle_for(coordinator, config_entry).available is False
+
+
+def test_toggle_is_unavailable_while_the_speaker_is_offline(coordinator, config_entry):
+    coordinator.last_update_success = False
+
+    assert toggle_for(coordinator, config_entry).available is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("method", "value"), [("async_turn_on", True), ("async_turn_off", False)])
+async def test_toggle_calls_pywiim(coordinator, config_entry, method, value):
+    await getattr(toggle_for(coordinator, config_entry), method)()
+
+    coordinator.player.set_dlna_out_enabled.assert_awaited_once_with(value)
+
+
+@pytest.mark.asyncio
+async def test_toggle_rejected_command_is_a_home_assistant_error(coordinator, config_entry):
+    coordinator.player.set_dlna_out_enabled.side_effect = WiiMRequestError(
+        "DLNA Out could not be turned on (reply 'Failed')"
+    )
+
+    with pytest.raises(HomeAssistantError, match="Failed to enable casting: DLNA Out could not be turned on"):
+        await toggle_for(coordinator, config_entry).async_turn_on()
+
+
+@pytest.mark.asyncio
+async def test_toggle_unreachable_speaker_is_a_home_assistant_error(coordinator, config_entry):
+    coordinator.player.set_dlna_out_enabled.side_effect = WiiMConnectionError("Cannot connect")
+
+    with pytest.raises(HomeAssistantError, match="^disable casting on DLNA Out: device unreachable$"):
+        await toggle_for(coordinator, config_entry).async_turn_off()
+
+    with pytest.raises(HomeAssistantError, match="^enable casting on DLNA Out: device unreachable$"):
+        await toggle_for(coordinator, config_entry).async_turn_on()
+
+
+def test_renderer_switches_follow_the_toggle_off_and_on(coordinator, config_entry):
+    """Off: every renderer switch is unavailable. On: each returns when its id is listed again."""
+    coordinator.player.dlna_renderers = (receiver(selected=True), pc())
+    toggle = toggle_for(coordinator, config_entry)
+    living_room = switch_for(coordinator, config_entry)
+    office = switch_for(coordinator, config_entry, pc())
+
+    coordinator.player.dlna_out_enabled = False  # pywiim after an accepted "off"
+    coordinator.player.dlna_renderers = ()
+    assert toggle.is_on is False
+    assert (living_room.available, office.available) == (False, False)
+
+    coordinator.player.dlna_out_enabled = True  # right after "on": nothing is listed yet
+    assert toggle.is_on is True
+    assert (living_room.available, office.available) == (False, False)
+
+    coordinator.player.dlna_renderers = (receiver(selected=True), pc())  # the speaker resumed casting
+    assert (living_room.available, office.available) == (True, True)
+    assert (living_room.is_on, office.is_on) == (True, False)
+
+
 # ---------------------------------------------------- a real entity platform
 
 
@@ -559,7 +716,10 @@ async def test_switches_register_with_their_names(hass, coordinator, config_entr
     platform = MockEntityPlatform(hass, domain="switch", platform_name=DOMAIN)
     platform.config_entry = entry
     await platform.async_add_entities(
-        [WiiMDlnaOutSwitch(coordinator, config_entry, target) for target in (receiver(), pc(), tv())]
+        [
+            WiiMDlnaOutToggleSwitch(coordinator, config_entry),
+            *[WiiMDlnaOutSwitch(coordinator, config_entry, target) for target in (receiver(), pc(), tv())],
+        ]
     )
 
     registry = er.async_get(hass)
@@ -567,10 +727,12 @@ async def test_switches_register_with_their_names(hass, coordinator, config_entr
     assert entities == {
         f"test-uuid_dlna_out_{RECEIVER_ID}": ("switch.test_wiim_dlna_out_living_room", "DLNA Out Living Room"),
         f"test-uuid_dlna_out_{PC_ID}": ("switch.test_wiim_dlna_out_office_pc", "DLNA Out OFFICE-PC"),
+        "test-uuid_enable_dlna_out": ("switch.test_wiim_dlna_out", "DLNA Out"),
         f"test-uuid_dlna_out_{TV_ID}": ("switch.test_wiim_dlna_out_tv_bedroom", "DLNA Out [TV]Bedroom"),
     }
     assert hass.states.get("switch.test_wiim_dlna_out_living_room").state == "on"
     assert hass.states.get("switch.test_wiim_dlna_out_office_pc").state == "off"
+    assert hass.states.get("switch.test_wiim_dlna_out").state == "on"
 
 
 # --------------------------------------------------------------- diagnostics
