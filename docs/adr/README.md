@@ -23,7 +23,7 @@ Formal decisions for the WiiM Home Assistant integration live here as short, dur
 
 **Ongoing rule (human + automation):** if a change encodes a **long-lived invariant** or **hard-won trade-off** you do not want reverted by mistake, add an ADR (use **Status: Proposed** until merged if needed). Details: [DEVELOPMENT-RULES.md § Rule 8](../DEVELOPMENT-RULES.md#rule-8-adrs-for-invariants-learned-the-hard-way).
 
-1. Copy [0000-template.md](0000-template.md) to the next number, e.g. `0008-short-slug.md`.
+1. Copy [0000-template.md](0000-template.md) to the next number, e.g. `0011-short-slug.md`.
 2. Fill **Context**, **Decision**, and **Consequences** (required). Link GitHub issues/PRs in Context or Notes.
 3. Set **Status** to `Accepted` when merged, or `Proposed` while under review.
 4. Add a row to the table above.

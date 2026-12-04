@@ -9,6 +9,7 @@
    - **[Rules map (read this first)](DEVELOPMENT-RULES.md#rules-map-read-this-first)** — what the integration does, how it works, pywiim, collaboration, contracts, ADRs
    - Repository ownership, tests, review, releases, and ADRs
    - **Agent context:** root [`AGENTS.md`](../AGENTS.md)
+   - **Project brief and writing docs:** [`PROJECT.md`](../PROJECT.md)
 
 2. **[ARCHITECTURE.md](ARCHITECTURE.md)** — Structure and patterns
 
@@ -43,7 +44,7 @@
 
 ```
 wiim/
-├── custom_components/wiim/    # Integration code (ONLY place to modify)
+├── custom_components/wiim/    # Integration code
 ├── tests/                     # Automated tests (pytest)
 ├── scripts/                   # Real-device validation tests
 ├── docs/                      # Documentation (this directory)

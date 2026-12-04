@@ -5,6 +5,7 @@
 WiiM is a Home Assistant integration built on the separately maintained
 [pywiim](https://github.com/mjcumming/pywiim) library. This document covers
 the shared development and release principles. See
+[PROJECT.md](../PROJECT.md) for what this repository is and how to write docs,
 [ARCHITECTURE.md](ARCHITECTURE.md) for data flow,
 [CONTRIBUTING.md](../CONTRIBUTING.md) for the contribution checklist, and
 [docs/adr/](adr/README.md) for durable decisions.
@@ -28,6 +29,12 @@ APIs and do not modify Home Assistant core or duplicate protocol handling
 here. Refer to pywiim's
 [integration guides](https://github.com/mjcumming/pywiim/tree/main/docs/integration)
 instead of maintaining duplicate copies.
+
+Use the names pywiim publishes. EQ support is `supports_eq`, the preset list is
+`player.eq_presets`, and the active preset is `player.eq_preset`.
+`eq_supported` and `available_eq_presets` are not fields. Group role is
+`player.is_master` or `player.role`. `player.group.slaves` is not populated,
+and the length of `player.group.all_players` is not a role check.
 
 ### Rule 2c: Cross-repository pywiim work (agents / automation)
 
@@ -53,9 +60,9 @@ rules-only or documentation-only change.
 ## Implementation and validation
 
 - Make the smallest change that fixes the problem in its owning layer.
-- Use type hints, actionable errors, contextual logging, and existing Home
-  Assistant and pywiim patterns. Keep code clear and cohesive; file or
-  function length alone is not a reason to split it.
+- Use type hints, actionable errors, and existing Home Assistant and pywiim
+  patterns. Include the device name in log lines. Keep code clear and
+  cohesive; file or function length alone is not a reason to split it.
 - Add focused tests for changed behavior and meaningful failure paths. Bug
   fixes should have a regression test when practical. Do not add tests that
   merely restate the implementation.
@@ -108,4 +115,5 @@ Ship the matching stable version when that beta is ready for everyone. Use a
 beta when a change needs testing on hardware the maintainer does not have.
 
 Update existing user and developer documentation when behavior changes. Keep
-temporary progress notes out of the permanent documentation.
+temporary progress notes out of the permanent documentation. When asked to
+remember a rule, update this file.

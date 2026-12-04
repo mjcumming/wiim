@@ -252,7 +252,7 @@ Entity Method → Coordinator.player → pywiim Client → Device HTTP API
 
 ```
 wiim/
-├── custom_components/wiim/    # Integration code (ONLY place to modify)
+├── custom_components/wiim/    # Integration code
 │   ├── __init__.py            # Setup entry point
 │   ├── config_flow.py         # Config & options flow
 │   ├── coordinator.py         # pywiim wrapper
@@ -304,11 +304,13 @@ wiim/
 │   └── HA_INTEGRATION_GUIDE.md # pywiim integration reference
 │
 ├── .github/                    # GitHub configuration
-│   ├── copilot-instructions.md # AI assistant rules
 │   └── workflows/              # CI/CD workflows
 │
+├── AGENTS.md                   # Agent instructions
 ├── CHANGELOG.md                # Version changelog
+├── CLAUDE.md                   # Points at AGENTS.md
 ├── CONTRIBUTING.md             # Contribution guide
+├── PROJECT.md                  # What this repo is, and how to write docs
 ├── README.md                   # Project README
 ├── Makefile                    # Build and test commands
 └── pyproject.toml              # Project configuration
