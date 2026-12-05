@@ -16,7 +16,7 @@ from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH
 from pywiim import REMOTE_VOLUME_STEPS, BleRemoteState
 from pywiim.exceptions import WiiMError
 
-from custom_components.wiim.binary_sensor import WiiMRemoteConnectedBinarySensor
+from custom_components.wiim.binary_sensor import WiiMRemoteChargingBinarySensor, WiiMRemoteConnectedBinarySensor
 from custom_components.wiim.binary_sensor import async_setup_entry as binary_sensor_setup
 from custom_components.wiim.const import DOMAIN
 from custom_components.wiim.diagnostics import async_get_device_diagnostics
@@ -44,6 +44,9 @@ def remote_state(
     firmware: str | None = "0054",
     battery: int | None = 87,
     rssi: int | None = -52,
+    supports_charging: bool = False,
+    charging: bool | None = None,
+    power_status: int | None = 0,
 ) -> BleRemoteState:
     """Build a real BleRemoteState with a fake MAC."""
     return BleRemoteState(
@@ -54,7 +57,18 @@ def remote_state(
         firmware=firmware,
         battery=battery if connected else None,
         rssi=rssi if connected else None,
+        supports_charging=supports_charging,
+        charging=charging if connected else None,
+        power_status=power_status if connected else None,
     )
+
+
+def rechargeable_state(*, charging: bool | None = True, **kwargs) -> BleRemoteState:
+    """A rechargeable remote, as pywiim reports a WiiM Remote 2 LE."""
+    kwargs.setdefault("name", "WiiM Remote 2 LE")
+    kwargs.setdefault("firmware", "0014")
+    power_status = None if charging is None else int(charging)
+    return remote_state(supports_charging=True, charging=charging, power_status=power_status, **kwargs)
 
 
 @pytest.fixture
@@ -99,6 +113,17 @@ def test_remote_device_info(coordinator, config_entry):
     assert info["connections"] == {(CONNECTION_BLUETOOTH, FAKE_MAC)}
 
 
+def test_remote_model_is_the_name_the_remote_reports(coordinator, config_entry):
+    coordinator.player.ble_remote = rechargeable_state()
+
+    info = build_remote_device_info(coordinator.player, config_entry)
+
+    assert info["name"] == "WiiM Remote 2 LE"
+    assert info["model"] == "WiiM Remote 2 LE"
+    assert info["manufacturer"] == "WiiM"
+    assert info["sw_version"] == "14"
+
+
 @pytest.mark.parametrize(
     ("raw", "shown"),
     [("0054", "54"), ("54", "54"), ("0000", "0"), ("0", "0"), ("1.2.3", "1.2.3"), ("v0054", "v0054"), ("", None)],
@@ -116,6 +141,7 @@ def test_remote_device_info_without_name_mac_or_firmware(coordinator, config_ent
     info = build_remote_device_info(coordinator.player, config_entry)
 
     assert info["name"] == REMOTE_DEFAULT_NAME
+    assert info["model"] == REMOTE_DEFAULT_NAME
     assert info["sw_version"] is None
     assert "connections" not in info or not info["connections"]
 
@@ -128,6 +154,7 @@ def test_remote_device_info_survives_missing_state(coordinator, config_entry):
 
     assert info["identifiers"] == {(DOMAIN, "test-uuid_remote")}
     assert info["name"] == REMOTE_DEFAULT_NAME
+    assert info["model"] == REMOTE_DEFAULT_NAME
 
 
 def test_remote_device_info_uses_host_when_entry_has_no_unique_id(coordinator, config_entry):
@@ -163,6 +190,47 @@ def test_remote_device_registers_under_the_speaker(hass, coordinator):
     assert remote.model == "WiiM Voice Remote"
     assert remote.identifiers == {(DOMAIN, "test-uuid_remote")}
     assert {value for kind, value in remote.connections if kind == CONNECTION_BLUETOOTH} == {FAKE_MAC}
+
+
+def test_rechargeable_remote_registers_with_its_name_as_model(hass, coordinator):
+    from homeassistant.helpers import device_registry as dr
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    coordinator.player.ble_remote = rechargeable_state()
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="test-uuid", title="Test WiiM")
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, "test-uuid")}, name="Test WiiM")
+
+    remote = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, **build_remote_device_info(coordinator.player, entry)
+    )
+
+    assert remote.name == "WiiM Remote 2 LE"
+    assert remote.model == "WiiM Remote 2 LE"
+
+
+def test_a_swapped_remote_shows_its_model_when_the_device_is_registered_again(hass, coordinator):
+    """Same device, new remote: the registry takes the new name and model at the next setup."""
+    from homeassistant.helpers import device_registry as dr
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="test-uuid", title="Test WiiM")
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, "test-uuid")}, name="Test WiiM")
+    before = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, **build_remote_device_info(coordinator.player, entry)
+    )
+    assert before.model == "WiiM Voice Remote"
+
+    coordinator.player.ble_remote = rechargeable_state()
+    after = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, **build_remote_device_info(coordinator.player, entry)
+    )
+
+    assert after.id == before.id
+    assert after.model == "WiiM Remote 2 LE"
 
 
 # ------------------------------------------------------------- remote_paired
@@ -340,12 +408,83 @@ def test_connected_binary_sensor(coordinator, config_entry):
     assert entity.is_on is False
 
 
+def test_charging_binary_sensor(coordinator, config_entry):
+    coordinator.player.ble_remote = rechargeable_state(charging=True)
+    entity = WiiMRemoteChargingBinarySensor(coordinator, config_entry)
+
+    assert entity.unique_id == "test-uuid_remote_charging"
+    assert entity.device_class is BinarySensorDeviceClass.BATTERY_CHARGING
+    assert entity.entity_category is None
+    assert entity.entity_registry_enabled_default is True
+    assert entity.translation_key == "remote_charging"
+    assert entity.available
+    assert entity.is_on is True
+
+    coordinator.player.ble_remote = rechargeable_state(charging=False)
+    assert entity.available
+    assert entity.is_on is False
+
+
+def test_charging_is_unknown_when_a_connected_remote_reports_no_charging_state(coordinator, config_entry):
+    """Connected, but the remote sent no readable charging value: unknown, like Battery."""
+    coordinator.player.ble_remote = rechargeable_state(charging=None)
+    entity = WiiMRemoteChargingBinarySensor(coordinator, config_entry)
+
+    assert entity.available
+    assert entity.is_on is None
+
+
+def test_charging_unavailable_while_the_remote_is_not_connected(coordinator, config_entry):
+    coordinator.player.ble_remote = rechargeable_state(connected=False)
+
+    assert not WiiMRemoteChargingBinarySensor(coordinator, config_entry).available
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        remote_state(paired=False, name=None, mac=None, firmware=None),
+        remote_state(paired=None),
+        None,
+    ],
+)
+def test_charging_unavailable_for_an_unpaired_or_unread_remote(coordinator, config_entry, state):
+    coordinator.player.ble_remote = state
+    entity = WiiMRemoteChargingBinarySensor(coordinator, config_entry)
+
+    assert not entity.available
+    assert entity.is_on is None
+
+
+def test_charging_unavailable_while_the_speaker_is_offline(coordinator, config_entry):
+    coordinator.player.ble_remote = rechargeable_state()
+    coordinator.last_update_success = False
+
+    assert not WiiMRemoteChargingBinarySensor(coordinator, config_entry).available
+
+
+def test_charging_left_over_after_a_swap_to_a_battery_remote_is_unknown(coordinator, config_entry):
+    """The entity is not removed; a connected battery remote reports no charging, so it shows unknown.
+
+    After a reload the entity is not created again, and Home Assistant shows the registry entry as unavailable.
+    """
+    coordinator.player.ble_remote = rechargeable_state()
+    entity = WiiMRemoteChargingBinarySensor(coordinator, config_entry)
+    assert entity.is_on is True
+
+    coordinator.player.ble_remote = remote_state()
+
+    assert entity.available
+    assert entity.is_on is None
+
+
 def test_remote_entities_share_one_device(coordinator, config_entry):
     entities = [
         WiiMRemoteVolumeStepSelect(coordinator, config_entry),
         WiiMRemoteBatterySensor(coordinator, config_entry),
         WiiMRemoteSignalSensor(coordinator, config_entry),
         WiiMRemoteConnectedBinarySensor(coordinator, config_entry),
+        WiiMRemoteChargingBinarySensor(coordinator, config_entry),
     ]
 
     for entity in entities:
@@ -478,6 +617,42 @@ async def test_binary_sensor_platform_creates_remote_connected(coordinator, conf
 
 
 @pytest.mark.asyncio
+async def test_binary_sensor_platform_creates_charging_for_a_rechargeable_remote(coordinator, config_entry):
+    coordinator.player.ble_remote = rechargeable_state()
+    add = MagicMock()
+
+    await binary_sensor_setup(setup_hass(coordinator, config_entry), config_entry, add)
+
+    created = [e for call in add.call_args_list for e in call.args[0]]
+    assert [type(e) for e in created] == [WiiMRemoteConnectedBinarySensor, WiiMRemoteChargingBinarySensor]
+
+
+@pytest.mark.asyncio
+async def test_binary_sensor_platform_creates_charging_while_the_remote_is_away(coordinator, config_entry):
+    """supports_charging comes from the name, so a rechargeable remote that is not connected still counts."""
+    coordinator.player.ble_remote = rechargeable_state(connected=False)
+    add = MagicMock()
+
+    await binary_sensor_setup(setup_hass(coordinator, config_entry), config_entry, add)
+
+    created = [e for call in add.call_args_list for e in call.args[0]]
+    assert WiiMRemoteChargingBinarySensor in [type(e) for e in created]
+
+
+@pytest.mark.asyncio
+async def test_charging_appears_after_a_later_pairing_of_a_rechargeable_remote(coordinator, config_entry):
+    coordinator.player.ble_remote = remote_state(paired=False, name=None, mac=None, firmware=None)
+    add = MagicMock()
+
+    await binary_sensor_setup(setup_hass(coordinator, config_entry), config_entry, add)
+    coordinator.player.ble_remote = rechargeable_state()
+    coordinator.async_add_listener.call_args.args[0]()
+
+    created = [e for call in add.call_args_list for e in call.args[0]]
+    assert [type(e) for e in created] == [WiiMRemoteConnectedBinarySensor, WiiMRemoteChargingBinarySensor]
+
+
+@pytest.mark.asyncio
 async def test_remote_entities_appear_after_a_later_pairing(coordinator, config_entry):
     coordinator.player.ble_remote = remote_state(paired=False, name=None, mac=None, firmware=None)
     add = MagicMock()
@@ -551,6 +726,9 @@ async def test_remote_device_diagnostics_are_only_the_remote(hass, config_entry)
             "firmware": "0054",
             "battery": 87,
             "rssi": -52,
+            "supports_charging": False,
+            "charging": None,
+            "power_status": 0,
             "volume_step": 4,
         },
         "speaker_name": "Living Room",
@@ -578,10 +756,22 @@ async def test_diagnostics_ble_remote_section_masks_mac(hass, config_entry):
         "firmware": "0054",
         "battery": 87,
         "rssi": -52,
+        "supports_charging": False,
+        "charging": None,
+        "power_status": 0,
         "volume_step": 4,
     }
     assert FAKE_MAC not in json.dumps(result, default=str)
     assert FAKE_MAC.replace(":", "") not in json.dumps(result, default=str)
+
+
+@pytest.mark.asyncio
+async def test_diagnostics_show_a_charging_remote(hass, config_entry):
+    result = await diagnostics_for(hass, config_entry, diagnostics_player(rechargeable_state()))
+
+    remote = result["ble_remote"]
+    assert remote["name"] == "WiiM Remote 2 LE"
+    assert (remote["supports_charging"], remote["charging"], remote["power_status"]) == (True, True, 1)
 
 
 @pytest.mark.asyncio
@@ -626,12 +816,13 @@ def test_remote_entity_names_are_translated(file):
     assert entity["sensor"]["remote_battery"]["name"] == "Battery"
     assert entity["sensor"]["remote_rssi"]["name"] == "Signal strength"
     assert entity["binary_sensor"]["remote_connected"]["name"] == "Connected"
+    assert entity["binary_sensor"]["remote_charging"]["name"] == "Charging"
 
 
 REMOTE_ENTITY_CLASSES = {
     "select": WiiMRemoteVolumeStepSelect,
     "sensor": (WiiMRemoteBatterySensor, WiiMRemoteSignalSensor),
-    "binary_sensor": WiiMRemoteConnectedBinarySensor,
+    "binary_sensor": (WiiMRemoteConnectedBinarySensor, WiiMRemoteChargingBinarySensor),
 }
 
 
@@ -670,6 +861,7 @@ async def test_entity_names_resolve_on_a_real_platform(hass, coordinator, config
         "test-uuid_remote_battery": "Battery",
         "test-uuid_remote_rssi": "Signal strength",
         "test-uuid_remote_connected": "Connected",
+        "test-uuid_remote_charging": "Charging",
     }
 
 

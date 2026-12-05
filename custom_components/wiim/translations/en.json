@@ -19,6 +19,9 @@
     "binary_sensor": {
       "remote_connected": {
         "name": "Connected"
+      },
+      "remote_charging": {
+        "name": "Charging"
       }
     }
   },
