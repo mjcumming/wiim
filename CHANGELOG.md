@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add a **Charging** sensor to the remote device when the remote is rechargeable ([#320](https://github.com/mjcumming/wiim/issues/320)). It is on while the remote charges. Today that is the WiiM Remote 2 LE; a WiiM Voice Remote on replaceable batteries does not get the sensor. It is unavailable while the remote is not connected. Requires pywiim 3.0.11.
+
+### Changed
+
+- The remote device's model is the name the remote reports, so a WiiM Remote 2 LE shows as "WiiM Remote 2 LE" and no longer as "WiiM Voice Remote". After a different remote is paired to the same speaker, reload the integration to see its name, model and Charging sensor.
+- **Dependency**: `pywiim` **3.0.11**.
+
 ## [1.1.9] - 2026-11-29
 
 ### Fixed
