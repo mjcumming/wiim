@@ -18,7 +18,7 @@ from pywiim import DlnaRenderer
 
 from .const import DOMAIN
 from .coordinator import WiiMCoordinator
-from .entity import WiimEntity
+from .entity import WiimEntity, async_add_when_subwoofer_plugged, player_subwoofer_plugged
 from .subwoofer_helpers import main_speaker_bass_from_status, subwoofer_enabled_from_status
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,18 +43,29 @@ async def async_setup_entry(
     except Exception as err:
         _LOGGER.debug("Skipping 12V trigger switch entity - error checking support: %s", err)
 
-    # Subwoofer: pywiim capability only (supports_subwoofer); no integration-side probing.
+    # Audio Pro night mode. Bass and treble are number entities.
     try:
-        if player.supports_subwoofer:
-            entities.append(WiiMSubwooferSwitch(coordinator, config_entry))
-            entities.append(WiiMMainSpeakerBassSwitch(coordinator, config_entry))
-            _LOGGER.debug("Creating subwoofer and main-speaker-bass switch entities (supports_subwoofer)")
-        else:
-            _LOGGER.debug("Skipping subwoofer switch entity - supports_subwoofer false")
+        if player.supports_mcu_eq:
+            entities.append(WiiMNightModeSwitch(coordinator, config_entry))
+            _LOGGER.debug("Creating Audio Pro night mode switch")
     except Exception as err:
-        _LOGGER.debug("Skipping subwoofer switch entity - error checking support: %s", err)
+        _LOGGER.debug("Skipping night mode switch - error checking support: %s", err)
 
     async_add_entities(entities)
+
+    # Created once a subwoofer is plugged in, then kept and marked unavailable while it is not.
+    try:
+        async_add_when_subwoofer_plugged(
+            coordinator,
+            config_entry,
+            async_add_entities,
+            lambda: [
+                WiiMSubwooferSwitch(coordinator, config_entry),
+                WiiMMainSpeakerBassSwitch(coordinator, config_entry),
+            ],
+        )
+    except Exception as err:
+        _LOGGER.debug("Skipping subwoofer switch entity - error checking support: %s", err)
 
     # DLNA Out: the DLNA Out switch, and one switch per renderer, added as renderers show up
     async_add_dlna_out_switches(coordinator, config_entry, async_add_entities)
@@ -176,10 +187,10 @@ class WiiMSubwooferSwitch(WiimEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        """Return entity availability."""
+        """Available while a subwoofer is plugged in and its state is known."""
         return (
             self.coordinator.last_update_success
-            and self.coordinator.player.supports_subwoofer
+            and player_subwoofer_plugged(self.coordinator.player)
             and self._is_on is not None
         )
 
@@ -253,10 +264,10 @@ class WiiMMainSpeakerBassSwitch(WiimEntity, SwitchEntity):
 
     @property
     def available(self) -> bool:
-        """Return entity availability."""
+        """Available while a subwoofer is plugged in and its state is known."""
         return (
             self.coordinator.last_update_success
-            and self.coordinator.player.supports_subwoofer
+            and player_subwoofer_plugged(self.coordinator.player)
             and self._is_on is not None
         )
 
@@ -278,6 +289,46 @@ class WiiMMainSpeakerBassSwitch(WiimEntity, SwitchEntity):
         """Handle updated data from coordinator."""
         self._update_state_from_cache()
         super()._handle_coordinator_update()
+
+
+class WiiMNightModeSwitch(WiimEntity, SwitchEntity):
+    """Night mode on an Audio Pro speaker."""
+
+    _attr_icon = "mdi:weather-night"
+    _attr_has_entity_name = True
+    _attr_translation_key = "night_mode"
+
+    def __init__(self, coordinator: WiiMCoordinator, config_entry: ConfigEntry) -> None:
+        """Initialize the night mode switch."""
+        super().__init__(coordinator, config_entry)
+        uuid = config_entry.unique_id or coordinator.player.host
+        self._attr_unique_id = f"{uuid}_night_mode"
+        self._attr_name = "Night mode"
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return whether night mode is on."""
+        mode = self.coordinator.player.night_mode
+        if mode is None:
+            return None
+        return bool(mode)
+
+    @property
+    def available(self) -> bool:
+        """Available once the speaker has reported night mode."""
+        return super().available and bool(self.coordinator.player.supports_mcu_eq) and self.is_on is not None
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn night mode on."""
+        async with self.wiim_command("night mode on"):
+            await self.coordinator.player.set_night_mode(True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn night mode off."""
+        async with self.wiim_command("night mode off"):
+            await self.coordinator.player.set_night_mode(False)
+        self.async_write_ha_state()
 
 
 def dlna_renderers_by_id(player: Any) -> dict[str, DlnaRenderer]:

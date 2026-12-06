@@ -8,6 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 
 from custom_components.wiim.switch import (
     WiiMMainSpeakerBassSwitch,
+    WiiMNightModeSwitch,
     WiiMSubwooferSwitch,
     WiiMTriggerOutSwitch,
     async_setup_entry,
@@ -42,6 +43,9 @@ def mock_coordinator():
         "supports_display_config": False,
     }
     coordinator.player.supports_subwoofer = True
+    coordinator.player.supports_mcu_eq = False
+    coordinator.player.night_mode = None
+    coordinator.player.set_night_mode = AsyncMock()
     coordinator.player.subwoofer_status = {"plugged": True, "status": True, "level": 0}
     coordinator.player.trigger_out_on = None
     coordinator.player.get_subwoofer_status = AsyncMock(return_value={"plugged": True, "status": True, "level": 0})
@@ -85,14 +89,13 @@ class TestSubwooferSwitchSetup:
         assert len(bass_entities) == 1
 
     @pytest.mark.asyncio
-    async def test_setup_creates_entity_when_supported_even_if_unplugged(
-        self, mock_hass, mock_config_entry, mock_coordinator
-    ):
-        """supports_subwoofer gates entity creation; physical plug state does not."""
+    async def test_setup_waits_until_subwoofer_is_plugged(self, mock_hass, mock_config_entry, mock_coordinator):
+        """Subwoofer and main speaker bass appear once a subwoofer is plugged in."""
         mock_hass.data["wiim"]["test_entry_id"]["coordinator"] = mock_coordinator
         mock_coordinator.player.client.capabilities["supports_trigger_out"] = False
         mock_coordinator.player.supports_subwoofer = True
         mock_coordinator.player.subwoofer_status = {"plugged": False, "status": False}
+        listeners = _capture_listeners(mock_coordinator)
 
         entities = []
 
@@ -101,8 +104,11 @@ class TestSubwooferSwitchSetup:
 
         await async_setup_entry(mock_hass, mock_config_entry, mock_add_entities)
 
-        subwoofer_entities = [e for e in entities if isinstance(e, WiiMSubwooferSwitch)]
-        assert len(subwoofer_entities) == 1
+        assert not any(isinstance(entity, (WiiMSubwooferSwitch, WiiMMainSpeakerBassSwitch)) for entity in entities)
+        mock_coordinator.player.subwoofer_status = {"plugged": True, "status": True}
+        listeners[0]()
+        assert len([entity for entity in entities if isinstance(entity, WiiMSubwooferSwitch)]) == 1
+        assert len([entity for entity in entities if isinstance(entity, WiiMMainSpeakerBassSwitch)]) == 1
 
     @pytest.mark.asyncio
     async def test_setup_skips_entity_when_not_supported(self, mock_hass, mock_config_entry, mock_coordinator):
@@ -169,6 +175,13 @@ class TestSubwooferSwitchState:
         """Test available is False when state is None."""
         entity = WiiMSubwooferSwitch(mock_coordinator, mock_config_entry)
         entity._is_on = None
+        assert entity.available is False
+
+    def test_unavailable_when_unplugged(self, mock_coordinator, mock_config_entry):
+        """The switch stays, and is unavailable, while the subwoofer is unplugged."""
+        entity = WiiMSubwooferSwitch(mock_coordinator, mock_config_entry)
+        entity._is_on = True
+        mock_coordinator.player.subwoofer_status = {"plugged": 0, "status": True}
         assert entity.available is False
 
 
@@ -482,3 +495,61 @@ class TestMainSpeakerBassSwitch:
         entities: list = []
         await async_setup_entry(mock_hass, mock_config_entry, entities.extend)
         assert [e for e in entities if isinstance(e, WiiMMainSpeakerBassSwitch)] == []
+
+
+def _capture_listeners(coordinator):
+    """Replace the coordinator listener hook and return the callbacks it received."""
+    listeners = []
+
+    def add_listener(callback):
+        listeners.append(callback)
+
+        def remove():
+            if callback in listeners:
+                listeners.remove(callback)
+
+        return remove
+
+    coordinator.async_add_listener = add_listener
+    return listeners
+
+
+class TestNightModeSwitch:
+    """Audio Pro night mode."""
+
+    @pytest.mark.asyncio
+    async def test_setup_creates_switch_when_supported(self, mock_hass, mock_config_entry, mock_coordinator):
+        """Night mode is created from supports_mcu_eq, with no subwoofer required."""
+        mock_hass.data["wiim"]["test_entry_id"]["coordinator"] = mock_coordinator
+        mock_coordinator.player.supports_mcu_eq = True
+        mock_coordinator.player.supports_subwoofer = False
+        mock_coordinator.player.night_mode = False
+        mock_coordinator.player.client.capabilities["supports_trigger_out"] = False
+
+        entities = []
+        await async_setup_entry(mock_hass, mock_config_entry, entities.extend)
+
+        switches = [entity for entity in entities if isinstance(entity, WiiMNightModeSwitch)]
+        assert len(switches) == 1
+        assert switches[0].is_on is False
+        assert switches[0].available is True
+
+    def test_unavailable_until_reported(self, mock_coordinator, mock_config_entry):
+        """A missing night-mode read leaves the switch unavailable."""
+        mock_coordinator.player.supports_mcu_eq = True
+        mock_coordinator.player.night_mode = None
+        entity = WiiMNightModeSwitch(mock_coordinator, mock_config_entry)
+        assert entity.available is False
+
+    @pytest.mark.asyncio
+    async def test_turn_on_and_off(self, mock_coordinator, mock_config_entry):
+        """On and off write the MCU night-mode register."""
+        mock_coordinator.player.supports_mcu_eq = True
+        mock_coordinator.player.night_mode = False
+        entity = WiiMNightModeSwitch(mock_coordinator, mock_config_entry)
+        entity.async_write_ha_state = MagicMock()
+
+        await entity.async_turn_on()
+        mock_coordinator.player.set_night_mode.assert_called_with(True)
+        await entity.async_turn_off()
+        mock_coordinator.player.set_night_mode.assert_called_with(False)

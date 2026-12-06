@@ -5,6 +5,7 @@ from pywiim.api.subwoofer import SubwooferStatus
 from custom_components.wiim.subwoofer_helpers import (
     main_speaker_bass_from_status,
     subwoofer_enabled_from_status,
+    subwoofer_is_plugged,
     subwoofer_level_from_status,
     subwoofer_status_for_diagnostics,
 )
@@ -25,6 +26,26 @@ def _sample_status() -> SubwooferStatus:
         linein_delay=0.0,
         delay_main_sub="",
     )
+
+
+class TestSubwooferPlugged:
+    """Plugged is true only when the status says so."""
+
+    def test_dict(self) -> None:
+        assert subwoofer_is_plugged({"plugged": 1}) is True
+        assert subwoofer_is_plugged({"plugged": True}) is True
+        assert subwoofer_is_plugged({"plugged": 0}) is False
+        assert subwoofer_is_plugged({"plugged": False}) is False
+        assert subwoofer_is_plugged({"status": True}) is False
+
+    def test_dataclass(self) -> None:
+        assert subwoofer_is_plugged(_sample_status()) is True
+        status = _sample_status()
+        status.plugged = False
+        assert subwoofer_is_plugged(status) is False
+
+    def test_none(self) -> None:
+        assert subwoofer_is_plugged(None) is False
 
 
 class TestSubwooferEnabled:

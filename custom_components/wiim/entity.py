@@ -16,6 +16,7 @@ from pywiim.exceptions import WiiMConnectionError, WiiMError, WiiMTimeoutError
 
 from .const import DOMAIN
 from .coordinator import WiiMCoordinator
+from .subwoofer_helpers import subwoofer_is_plugged
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -165,6 +166,53 @@ def build_remote_device_info(player: Any, config_entry: ConfigEntry) -> DeviceIn
     if remote and remote.mac:
         device_info["connections"] = {(CONNECTION_BLUETOOTH, remote.mac)}
     return device_info
+
+
+def player_subwoofer_plugged(player: Any) -> bool:
+    """True when this speaker supports a subwoofer and one is plugged in."""
+    return bool(player.supports_subwoofer) and subwoofer_is_plugged(player.subwoofer_status)
+
+
+@callback
+def async_add_when_subwoofer_plugged(
+    coordinator: WiiMCoordinator,
+    config_entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+    create_entities: Callable[[], list[Entity]],
+) -> None:
+    """Add subwoofer entities once a subwoofer is plugged in.
+
+    A speaker that does not support a subwoofer never gets them. After they
+    are added they stay: unplugging the subwoofer makes them unavailable.
+    """
+    if not coordinator.player.supports_subwoofer:
+        return
+
+    if player_subwoofer_plugged(coordinator.player):
+        async_add_entities(create_entities())
+        return
+
+    added = False
+    remove_listener: Callable[[], None] | None = None
+
+    @callback
+    def _unsubscribe() -> None:
+        nonlocal remove_listener
+        if remove_listener is not None:
+            remove_listener()
+            remove_listener = None
+
+    @callback
+    def _add_if_plugged() -> None:
+        nonlocal added
+        if added or not player_subwoofer_plugged(coordinator.player):
+            return
+        added = True
+        _unsubscribe()
+        async_add_entities(create_entities())
+
+    remove_listener = coordinator.async_add_listener(_add_if_plugged)
+    config_entry.async_on_unload(_unsubscribe)
 
 
 @callback

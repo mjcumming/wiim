@@ -114,7 +114,8 @@ Select **Configure** on a speaker's entry to change its options:
 | RoomFit select | Applies a saved room correction profile, or turns it off | When the speaker has a saved profile |
 | Channel select | Stereo, Left, Right or Mono | When the speaker can change its output channel |
 | Channel balance number | Left/right balance from -1.0 to 1.0 | When the speaker supports it |
-| Subwoofer switch, Main speaker bass switch, Subwoofer Level number | Turn the subwoofer output on or off, keep bass in the main speakers, and set the subwoofer level from -15 to +15 dB | When the speaker has a subwoofer output |
+| Subwoofer switch, Main speaker bass switch, Subwoofer Level number | Turn the subwoofer output on or off, keep bass in the main speakers, and set the subwoofer level from -15 to +15 dB | When a subwoofer is plugged in. They stay, and are unavailable, while it is unplugged |
+| Night mode switch, Bass and Treble numbers | Night mode, and bass and treble from -5 to +5 | When an Audio Pro speaker reports those tone controls |
 | 12V trigger switch | Turns the trigger output on or off | WiiM Ultra, Pro and Pro Plus |
 | DLNA Out renderer switches | One switch per DLNA renderer the speaker lists, such as a network receiver or a TV, named `DLNA Out <renderer name>`. On casts the speaker's audio to that renderer, off stops it, and several can be on at once. Unavailable while the renderer is not listed or while the DLNA Out switch is off | When the speaker supports DLNA Out |
 | DLNA Out switch | The speaker's Enable DLNA Out setting, as in the WiiM Home app. Off ends casting and makes the renderer switches unavailable. On brings them back, and a renderer that was on before starts playing again | When the speaker supports DLNA Out |
@@ -126,7 +127,7 @@ Select **Configure** on a speaker's entry to change its options:
 | Multiroom Role sensor | Solo, Master or Slave | Always |
 | Current Input sensor | The current source, including streaming services | Always |
 | Diagnostic sensors | Device Status, Firmware, Bluetooth Output, Audio Quality, Sample Rate, Bit Depth and Bit Rate | Device Status and Firmware always, the others when the speaker reports them |
-| WiiM Voice Remote device | A separate device linked to the speaker, with a **Volume adjustment step** select (Fine Adjustment, Small Step, Medium Step, Large Step or Quick Adjustment), a **Battery** sensor and a **Connected** sensor. A **Signal strength** sensor is there too, disabled by default. A rechargeable remote (WiiM Remote 2 LE) also has a **Charging** sensor. Battery, charging, signal strength and the volume adjustment step are unavailable while the remote is not connected | When the speaker supports a remote and one is paired |
+| WiiM Voice Remote device | A separate device linked to the speaker, with a **Volume adjustment step** select (Fine Adjustment, Small Step, Medium Step, Large Step or Quick Adjustment), a **Battery** sensor and a **Connected** sensor. A **Signal strength** sensor is there too, disabled by default. A rechargeable remote (WiiM Remote 2 LE) also has a **Charging** sensor. A full Remote 2 LE that is still on the charger is not charging. Battery, charging, signal strength and the volume adjustment step are unavailable while the remote is not connected | When the speaker supports a remote and one is paired |
 | Reboot and Sync Time buttons | Restart the speaker, or set its clock from Home Assistant | When the Maintenance Buttons option is on |
 
 The YAML samples below are actions. Paste one into **Developer tools** > **Actions** to try it, or use it as a step in an automation or a script.
@@ -271,6 +272,12 @@ Delete each speaker under **Settings** > **Devices & services** > **WiiM**, then
 ## Credits
 
 WiiM Audio is built on [pywiim](https://github.com/mjcumming/pywiim), an async Python library for WiiM and LinkPlay devices. It draws on earlier work in [python-linkplay](https://github.com/Velleman/python-linkplay) and the original [LinkPlay custom integration](https://github.com/nagyrobi/home-assistant-custom-components-linkplay).
+
+## Other integrations
+
+[Homeostatic](https://github.com/mjcumming/homeostatic) keeps what needs attention in one place: unavailable equipment, low batteries, repairs, and alerts such as water on the floor or a door left open.
+
+[TopoMation](https://github.com/mjcumming/topomation) models the house from the property down to a room, and uses that for occupancy automations such as lights, fans, and whether anyone is upstairs.
 
 ## License
 

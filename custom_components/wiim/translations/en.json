@@ -16,6 +16,19 @@
         "name": "Signal strength"
       }
     },
+    "switch": {
+      "night_mode": {
+        "name": "Night mode"
+      }
+    },
+    "number": {
+      "mcu_bass": {
+        "name": "Bass"
+      },
+      "mcu_treble": {
+        "name": "Treble"
+      }
+    },
     "binary_sensor": {
       "remote_connected": {
         "name": "Connected"
