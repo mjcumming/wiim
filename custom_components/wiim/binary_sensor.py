@@ -10,6 +10,7 @@ import logging
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_ENABLE_NETWORK_MONITORING, DOMAIN
@@ -75,6 +76,40 @@ class WiiMRemoteConnectedBinarySensor(WiimRemoteEntity, BinarySensorEntity):
         return remote.connected if remote else None
 
 
+class WiiMRemoteChargingBinarySensor(WiimRemoteEntity, BinarySensorEntity):
+    """Whether a rechargeable remote is charging.
+
+    Created only for a remote pywiim reports as rechargeable. Unavailable while
+    the remote is not connected; unknown while it is connected and reports no
+    charging state.
+    """
+
+    _attr_device_class = BinarySensorDeviceClass.BATTERY_CHARGING
+    _attr_translation_key = "remote_charging"
+
+    def __init__(self, coordinator: WiiMCoordinator, config_entry: ConfigEntry) -> None:
+        super().__init__(coordinator, config_entry)
+        uuid = config_entry.unique_id or coordinator.player.host
+        self._attr_unique_id = f"{uuid}_remote_charging"
+        # Explicit like the other entities here; the translation key keeps the same name in strings.json
+        self._attr_name = "Charging"
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return True while the remote is charging."""
+        remote = self.coordinator.player.ble_remote
+        return remote.charging if remote else None
+
+
+def _remote_binary_sensors(coordinator: WiiMCoordinator, config_entry: ConfigEntry) -> list[Entity]:
+    """Connected for every remote; Charging only for one pywiim reports as rechargeable."""
+    entities: list[Entity] = [WiiMRemoteConnectedBinarySensor(coordinator, config_entry)]
+    remote = coordinator.player.ble_remote
+    if remote is not None and remote.supports_charging:
+        entities.append(WiiMRemoteChargingBinarySensor(coordinator, config_entry))
+    return entities
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: ConfigEntry,
@@ -95,7 +130,7 @@ async def async_setup_entry(
         coordinator,
         config_entry,
         async_add_entities,
-        lambda: [WiiMRemoteConnectedBinarySensor(coordinator, config_entry)],
+        lambda: _remote_binary_sensors(coordinator, config_entry),
     )
 
     _LOGGER.debug(
