@@ -404,9 +404,7 @@ class TestPEQPresetSelect:
             await entity.async_select_option("Low")
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize(
-        "supported,presets,created", [(True, ["Low"], True), (True, [], True), (False, [], False)]
-    )
+    @pytest.mark.parametrize("supported,presets,created", [(True, ["Low"], True), (True, [], True), (False, [], False)])
     async def test_setup_gates_entity(self, mock_coordinator, mock_config_entry, supported, presets, created):
         from custom_components.wiim.select import async_setup_entry
 
@@ -526,6 +524,80 @@ class TestWiiMOutputModeSelectCurrentOption:
 
         entity = WiiMOutputModeSelect(mock_coordinator, mock_config_entry)
         assert entity.current_option == "Analog"
+
+
+class TestWiiMOutputModeSelectDlnaOut:
+    """DLNA Out in the output select: pywiim reports and lists it while the speaker casts."""
+
+    def test_dlna_out_is_the_current_option_while_casting(self, mock_coordinator, mock_config_entry):
+        mock_coordinator.player.audio_output_mode = "DLNA Out"
+        mock_coordinator.player.available_outputs = ["Line Out", "Optical Out", "BT: Speaker", "DLNA Out"]
+
+        entity = WiiMOutputModeSelect(mock_coordinator, mock_config_entry)
+
+        assert entity.options == ["Line Out", "Optical Out", "BT: Speaker", "DLNA Out"]
+        assert entity.current_option == "DLNA Out"
+
+    def test_with_the_real_pywiim_properties(self, mock_coordinator, mock_config_entry):
+        """The select needs no DLNA code: the option and the current value both come from pywiim."""
+        from pywiim import Player
+
+        client = MagicMock()
+        client.capabilities = {"supports_audio_output": True, "supports_dlna_out": True}
+        client.audio_output_mode_to_name = {2: "Line Out"}.get
+        player = Player(client)
+        mock_coordinator.player = player
+        entity = WiiMOutputModeSelect(mock_coordinator, mock_config_entry)
+
+        player._audio_output_status = {"hardware": "2", "source": "0", "audiocast": "1"}
+        assert entity.options[-1] == "DLNA Out"
+        assert entity.current_option == "DLNA Out"
+
+        player._audio_output_status = {"hardware": "2", "source": "0", "audiocast": "0"}
+        assert "DLNA Out" not in entity.options
+        assert entity.current_option == "Line Out"
+
+    async def test_another_output_can_be_selected_while_casting(self, mock_coordinator, mock_config_entry):
+        mock_coordinator.player.audio_output_mode = "DLNA Out"
+        mock_coordinator.player.available_outputs = ["Line Out", "DLNA Out"]
+        entity = WiiMOutputModeSelect(mock_coordinator, mock_config_entry)
+
+        await entity.async_select_option("Line Out")
+
+        mock_coordinator.player.audio.select_output.assert_called_once_with("Line Out")
+
+    async def test_selecting_dlna_out_while_casting_is_passed_to_pywiim(self, mock_coordinator, mock_config_entry):
+        entity = WiiMOutputModeSelect(mock_coordinator, mock_config_entry)
+
+        await entity.async_select_option("DLNA Out")
+
+        mock_coordinator.player.audio.select_output.assert_called_once_with("DLNA Out")
+
+    async def test_dlna_out_refused_by_pywiim_is_a_readable_error(self, mock_coordinator, mock_config_entry):
+        mock_coordinator.player.audio.select_output = AsyncMock(
+            side_effect=ValueError(
+                "DLNA Out cannot be selected as an output. Turn on a DLNA renderer with "
+                "enable_dlna_renderer() to start casting."
+            )
+        )
+        entity = WiiMOutputModeSelect(mock_coordinator, mock_config_entry)
+
+        with pytest.raises(HomeAssistantError) as excinfo:
+            await entity.async_select_option("DLNA Out")
+
+        assert str(excinfo.value) == "DLNA Out cannot be selected here. Turn on a renderer's DLNA Out switch to start casting."
+        assert "enable_dlna_renderer" not in str(excinfo.value)
+        assert isinstance(excinfo.value.__cause__, ValueError)
+
+    @pytest.mark.parametrize("option", ["BT: Speaker", "Headphone Out"])
+    async def test_other_value_errors_are_home_assistant_errors(self, mock_coordinator, mock_config_entry, option):
+        mock_coordinator.player.audio.select_output = AsyncMock(side_effect=ValueError("not found in paired devices"))
+        entity = WiiMOutputModeSelect(mock_coordinator, mock_config_entry)
+
+        with pytest.raises(HomeAssistantError) as excinfo:
+            await entity.async_select_option(option)
+
+        assert str(excinfo.value) == f"'{option}' cannot be selected on Test WiiM right now."
 
 
 class TestWiiMOutputModeSelectSelectOption:

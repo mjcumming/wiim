@@ -145,18 +145,21 @@ def remote_identifier(config_entry: ConfigEntry, player: Any) -> tuple[str, str]
 def build_remote_device_info(player: Any, config_entry: ConfigEntry) -> DeviceInfo:
     """Build the HA device for the WiiM Voice Remote, linked to its speaker.
 
-    The remote is its own device with the speaker as ``via_device``. Name and
-    firmware come from the remote; the BLE MAC is its only connection.
+    The remote is its own device with the speaker as ``via_device``. Name, model
+    and firmware come from the remote; the BLE MAC is its only connection. The
+    remote reports its product name ("WiiM Voice Remote", "WiiM Remote 2 LE"),
+    so the name is also the model.
     """
     uuid = config_entry.unique_id or player.host
     remote = player.ble_remote
+    name = (remote.name if remote else None) or REMOTE_DEFAULT_NAME
 
     device_info = DeviceInfo(
         identifiers={remote_identifier(config_entry, player)},
         via_device=(DOMAIN, uuid),
         manufacturer="WiiM",
-        model=REMOTE_DEFAULT_NAME,
-        name=(remote.name if remote else None) or REMOTE_DEFAULT_NAME,
+        model=name,
+        name=name,
         sw_version=format_remote_firmware(remote.firmware if remote else None),
     )
     if remote and remote.mac:

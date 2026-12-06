@@ -182,6 +182,14 @@ class WiiMOutputModeSelect(WiimEntity, SelectEntity):
                 ) from err
             # Other errors - re-raise as HomeAssistantError
             raise HomeAssistantError(f"Failed to select audio output '{option}': {err}") from err
+        except ValueError as err:
+            # pywiim refuses an output it cannot select and sends nothing. "DLNA Out" is listed
+            # only while the speaker casts; it can be refused when casting ended a moment ago.
+            if option.lower() == "dlna out":
+                raise HomeAssistantError(
+                    "DLNA Out cannot be selected here. Turn on a renderer's DLNA Out switch to start casting."
+                ) from err
+            raise HomeAssistantError(f"'{option}' cannot be selected on {device_name} right now.") from err
 
 
 class WiiMEQPresetSelect(WiimEntity, SelectEntity):

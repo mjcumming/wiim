@@ -111,11 +111,12 @@ These are created only when the speaker supports them:
 
 - Audio Output Mode, EQ Preset, Parametric EQ Preset, RoomFit, Channel, DAC Filter and Standby Timeout selects
 - Subwoofer, Main speaker bass and 12V trigger switches
+- DLNA Out: a switch per DLNA renderer the speaker lists, and a DLNA Out switch for the speaker's setting
 - Subwoofer Level and Channel balance numbers
 - Display light
 - Firmware Update (WiiM devices)
 - Bluetooth Output and audio quality sensors (sample rate, bit depth, bit rate)
-- WiiM Voice Remote device, when a remote is paired: Volume adjustment step select, Battery, Connected and Signal strength sensors
+- WiiM Voice Remote device, when a remote is paired: Volume adjustment step select, Battery, Connected and Signal strength sensors, and a Charging sensor for a rechargeable remote
 
 The Reboot and Sync Time buttons are created when you turn on the Maintenance Buttons option.
 
