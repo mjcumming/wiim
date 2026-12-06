@@ -117,3 +117,11 @@ beta when a change needs testing on hardware the maintainer does not have.
 Update existing user and developer documentation when behavior changes. Keep
 temporary progress notes out of the permanent documentation. When asked to
 remember a rule, update this file.
+
+### Branches
+
+Delete a branch when its pull request is merged, and delete one that existed
+only as a local review, release, or worktree checkout. Delete the remote
+branch as well, and remove the worktree. Keep a branch that still has
+unmerged work, an open pull request, or another stated use. This applies to
+this repository and to the sibling pywiim checkout.
