@@ -609,7 +609,7 @@ Complete reference for all entities, configuration options, and technical detail
 - `select.{remote_name}_volume_adjustment_step` - Volume adjustment step: how far one press on the remote moves the volume: Fine Adjustment, Small Step, Medium Step, Large Step or Quick Adjustment. These are the WiiM Home app's labels for steps 1 to 5.
 - `sensor.{remote_name}_battery` - Battery level in percent
 - `binary_sensor.{remote_name}_connected` - Whether the remote is connected to the speaker
-- `binary_sensor.{remote_name}_charging` - Whether the remote is charging. Only for a rechargeable remote (WiiM Remote 2 LE); a remote on replaceable batteries does not get it.
+- `binary_sensor.{remote_name}_charging` - Whether the remote is charging. Only for a rechargeable remote (WiiM Remote 2 LE); a remote on replaceable batteries does not get it. A Remote 2 LE that is full and still on the charger is not charging.
 - `sensor.{remote_name}_signal_strength` - Bluetooth signal in dBm. A diagnostic sensor, disabled by default.
 
 `{remote_name}` is the name the remote reports, usually `wiim_voice_remote`. Battery, charging, signal strength and the volume adjustment step are unavailable while the remote is not connected, and every remote entity is unavailable while no remote is paired. The device's model is that same name (`WiiM Voice Remote`, `WiiM Remote 2 LE`). After a different remote is paired to the same speaker, reload the integration to see its name, model and Charging sensor. The device shows the remote's firmware without leading zeros, as the app does (`0054` shows as `54`). The remote's diagnostics download holds only the `ble_remote` section, with the BLE address masked, and the speaker's name. The speaker's diagnostics download includes that same section. The remote's state is read from the speaker about once a minute while it is paired, so a change can take that long to show. The battery value can lag after a battery change. A remote paired after Home Assistant has started gets its device without a restart, within about five minutes, which is how often the speaker is asked while no remote is paired.
@@ -618,8 +618,9 @@ The Charging sensor is created only for a rechargeable remote, currently the Wii
 
 **Switches** (each is created only when the speaker supports it)
 
-- `switch.{device_name}_subwoofer` - Subwoofer output on or off
-- `switch.{device_name}_main_speaker_bass` - Whether the main speakers keep their bass when a subwoofer is in use
+- `switch.{device_name}_subwoofer` - Subwoofer output on or off. Created when a subwoofer is plugged in. It stays, and is unavailable, while the subwoofer is unplugged. Turning the output on or off does not remove it.
+- `switch.{device_name}_main_speaker_bass` - Whether the main speakers keep their bass when a subwoofer is in use. Same plugged rule as the Subwoofer switch.
+- `switch.{device_name}_night_mode` - Night mode on an Audio Pro speaker that reports MCU tone controls. Bass and treble for that speaker are number entities.
 - `switch.{device_name}_12v_trigger` - 12V trigger output, on WiiM models that have one
 - `switch.{device_name}_dlna_out_{renderer_name}` - DLNA Out to one DLNA renderer, when the speaker supports DLNA Out. One switch per renderer the speaker lists. The entity id uses the renderer's name at the time the switch was created.
 - `switch.{device_name}_dlna_out` - DLNA Out on or off, the speaker's Enable DLNA Out setting, when the speaker supports DLNA Out.
@@ -644,8 +645,12 @@ The Charging sensor is created only for a rechargeable remote, currently the Wii
 
 **Numbers** (each is created only when the speaker supports it)
 
-- `number.{device_name}_subwoofer_level` - Subwoofer level, -15 to +15 dB
+- `number.{device_name}_subwoofer_level` - Subwoofer level, -15 to +15 dB. Created when a subwoofer is plugged in. It stays, and is unavailable, while the subwoofer is unplugged. Turning the subwoofer output on or off does not remove it. A speaker that cannot have a subwoofer never gets this number.
+- `number.{device_name}_bass` - Bass, -5 to +5, on an Audio Pro speaker that reports MCU tone controls. This is a step on the speaker, not decibels.
+- `number.{device_name}_treble` - Treble, -5 to +5, on the same Audio Pro speakers.
 - `number.{device_name}_channel_balance` - Left/right balance, -1.0 to 1.0
+
+The Audio Pro bass and treble numbers, and the Night mode switch, exist only when the speaker reports those MCU controls. The Audio Pro subwoofer register is not a connected subwoofer, so it does not add a subwoofer level.
 
 **Buttons** (optional - enable in device options)
 

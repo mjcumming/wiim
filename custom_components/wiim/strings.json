@@ -108,11 +108,20 @@
           "on": "Enabled",
           "off": "Disabled"
         }
+      },
+      "night_mode": {
+        "name": "Night mode"
       }
     },
     "number": {
       "subwoofer_level": {
         "name": "Subwoofer Level"
+      },
+      "mcu_bass": {
+        "name": "Bass"
+      },
+      "mcu_treble": {
+        "name": "Treble"
       }
     },
     "sensor": {

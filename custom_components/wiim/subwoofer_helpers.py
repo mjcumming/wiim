@@ -33,6 +33,17 @@ def main_speaker_bass_from_status(status: Any) -> bool | None:
     return not bool(main_filter_enabled)
 
 
+def subwoofer_is_plugged(status: Any) -> bool:
+    """True only when the status says a subwoofer is connected.
+
+    A missing status, a missing ``plugged`` field, or ``0`` is not connected.
+    """
+    if status is None:
+        return False
+    plugged = status.get("plugged") if isinstance(status, dict) else getattr(status, "plugged", None)
+    return plugged in (True, 1)
+
+
 def subwoofer_level_from_status(status: Any) -> float | None:
     """Return subwoofer level in dB, or None if unknown."""
     if status is None:

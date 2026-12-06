@@ -7,6 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 
 from custom_components.wiim.number import (
     WiiMChannelBalanceNumber,
+    WiiMMcuEqNumber,
     WiiMSubwooferLevelNumber,
     async_setup_entry,
 )
@@ -39,6 +40,11 @@ def mock_coordinator():
     coordinator.player.get_subwoofer_status = AsyncMock(return_value={"plugged": True, "status": True, "level": 5})
     coordinator.player.set_subwoofer_level = AsyncMock()
     coordinator.player.supports_channel_balance = False
+    coordinator.player.supports_mcu_eq = False
+    coordinator.player.mcu_bass = None
+    coordinator.player.mcu_treble = None
+    coordinator.player.set_mcu_bass = AsyncMock()
+    coordinator.player.set_mcu_treble = AsyncMock()
     coordinator.player.channel_balance = None
     coordinator.player.get_channel_balance = AsyncMock(return_value=None)
     coordinator.player.set_channel_balance = AsyncMock()
@@ -92,18 +98,15 @@ class TestSubwooferLevelSetup:
 
         await async_setup_entry(mock_hass, mock_config_entry, mock_add_entities)
 
-        assert len(entities) == 2
-        assert isinstance(entities[0], WiiMSubwooferLevelNumber)
-        assert isinstance(entities[1], WiiMChannelBalanceNumber)
+        assert {type(entity) for entity in entities} == {WiiMSubwooferLevelNumber, WiiMChannelBalanceNumber}
 
     @pytest.mark.asyncio
-    async def test_setup_creates_entity_when_supported_even_if_unplugged(
-        self, mock_hass, mock_config_entry, mock_coordinator
-    ):
-        """supports_subwoofer gates entity creation; physical plug state does not."""
+    async def test_setup_waits_until_subwoofer_is_plugged(self, mock_hass, mock_config_entry, mock_coordinator):
+        """The level appears once a subwoofer is plugged in, and is not added twice."""
         mock_hass.data["wiim"]["test_entry_id"]["coordinator"] = mock_coordinator
         mock_coordinator.player.supports_subwoofer = True
-        mock_coordinator.player.subwoofer_status = {"plugged": False, "status": False, "level": 0}
+        mock_coordinator.player.subwoofer_status = {"plugged": 0, "status": False, "level": 0}
+        listeners = _capture_listeners(mock_coordinator)
 
         entities = []
 
@@ -112,8 +115,16 @@ class TestSubwooferLevelSetup:
 
         await async_setup_entry(mock_hass, mock_config_entry, mock_add_entities)
 
-        assert len(entities) == 1
-        assert isinstance(entities[0], WiiMSubwooferLevelNumber)
+        assert not any(isinstance(entity, WiiMSubwooferLevelNumber) for entity in entities)
+        callback = listeners[0]
+        callback()
+        assert not any(isinstance(entity, WiiMSubwooferLevelNumber) for entity in entities)
+
+        mock_coordinator.player.subwoofer_status = {"plugged": 1, "status": True, "level": 3}
+        callback()
+        callback()
+        levels = [entity for entity in entities if isinstance(entity, WiiMSubwooferLevelNumber)]
+        assert len(levels) == 1
 
     @pytest.mark.asyncio
     async def test_setup_creates_balance_when_supported_no_sub(
@@ -207,6 +218,24 @@ class TestSubwooferLevelState:
         entity = WiiMSubwooferLevelNumber(mock_coordinator, mock_config_entry)
         entity._value = None
         assert entity.available is False
+
+    def test_unavailable_unless_plugged(self, mock_coordinator, mock_config_entry):
+        """A known level is unavailable unless the status says plugged."""
+        entity = WiiMSubwooferLevelNumber(mock_coordinator, mock_config_entry)
+        entity._value = 0.0
+        mock_coordinator.player.subwoofer_status = {"plugged": False, "status": True, "level": 0}
+        assert entity.available is False
+        mock_coordinator.player.subwoofer_status = {"status": True, "level": 0}
+        assert entity.available is False
+        mock_coordinator.player.subwoofer_status = None
+        assert entity.available is False
+
+    def test_available_when_disabled_but_plugged(self, mock_coordinator, mock_config_entry):
+        """Turning the subwoofer off does not remove the level."""
+        entity = WiiMSubwooferLevelNumber(mock_coordinator, mock_config_entry)
+        entity._value = 0.0
+        mock_coordinator.player.subwoofer_status = {"plugged": True, "status": False, "level": 0}
+        assert entity.available is True
 
 
 class TestSubwooferLevelControl:
@@ -390,3 +419,62 @@ class TestChannelBalanceControl:
         assert entity.native_value is None
         entity.hass.async_create_task.assert_not_called()
         mock_coordinator.player.get_channel_balance.assert_not_called()
+
+
+def _capture_listeners(coordinator):
+    """Replace the coordinator listener hook and return the callbacks it received."""
+    listeners = []
+
+    def add_listener(callback):
+        listeners.append(callback)
+
+        def remove():
+            if callback in listeners:
+                listeners.remove(callback)
+
+        return remove
+
+    coordinator.async_add_listener = add_listener
+    return listeners
+
+
+class TestMcuEqNumbers:
+    """Audio Pro bass and treble."""
+
+    @pytest.mark.asyncio
+    async def test_setup_creates_bass_and_treble_without_a_sub_level(
+        self, mock_hass, mock_config_entry, mock_coordinator
+    ):
+        """MCU tone controls do not create a subwoofer level."""
+        mock_hass.data["wiim"]["test_entry_id"]["coordinator"] = mock_coordinator
+        mock_coordinator.player.supports_mcu_eq = True
+        mock_coordinator.player.supports_subwoofer = False
+        mock_coordinator.player.mcu_bass = 1
+        mock_coordinator.player.mcu_treble = -2
+
+        entities = []
+        await async_setup_entry(mock_hass, mock_config_entry, entities.extend)
+
+        bands = {entity.translation_key: entity for entity in entities if isinstance(entity, WiiMMcuEqNumber)}
+        assert set(bands) == {"mcu_bass", "mcu_treble"}
+        assert bands["mcu_bass"].native_value == 1.0
+        assert bands["mcu_treble"].native_value == -2.0
+        assert not any(isinstance(entity, WiiMSubwooferLevelNumber) for entity in entities)
+
+    def test_unavailable_until_level_is_known(self, mock_coordinator, mock_config_entry):
+        """A missing register read leaves the number unavailable."""
+        mock_coordinator.player.supports_mcu_eq = True
+        mock_coordinator.player.mcu_bass = None
+        entity = WiiMMcuEqNumber(mock_coordinator, mock_config_entry, "bass")
+        assert entity.available is False
+
+    @pytest.mark.asyncio
+    async def test_set_bass_clamps_to_register_range(self, mock_coordinator, mock_config_entry):
+        """Values outside -5..+5 are clamped before the write."""
+        mock_coordinator.player.supports_mcu_eq = True
+        entity = WiiMMcuEqNumber(mock_coordinator, mock_config_entry, "bass")
+        entity.async_write_ha_state = MagicMock()
+
+        await entity.async_set_native_value(9)
+
+        mock_coordinator.player.set_mcu_bass.assert_called_once_with(5)

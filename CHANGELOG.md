@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [1.1.11] - 2026-12-06
+
+### Added
+
+- A **Night mode** switch and **Bass** and **Treble** numbers for an Audio Pro speaker that reports MCU tone controls. Bass and treble run from -5 to +5. The Audio Pro subwoofer register is not a connected subwoofer, so it does not add a subwoofer level. Requires pywiim 3.0.12.
+
+### Changed
+
+- The **Subwoofer** switch, **Main speaker bass** switch, and **Subwoofer Level** number are created when a subwoofer is plugged in. They stay when it is unplugged, and they are unavailable until the status says it is plugged again. Turning the subwoofer output on or off does not remove them. A speaker that cannot have a subwoofer never gets them.
+- **Dependency**: `pywiim` **3.0.12**.
+
+### Fixed
+
+- The **Charging** sensor on a WiiM Remote 2 LE stays off when the battery is full and the remote is still on the charger, instead of unknown. Requires pywiim 3.0.12.
+
 ## [1.1.10] - 2026-12-05
 
 ### Added

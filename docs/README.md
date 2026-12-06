@@ -110,9 +110,11 @@ Every speaker gets these entities:
 These are created only when the speaker supports them:
 
 - Audio Output Mode, EQ Preset, Parametric EQ Preset, RoomFit, Channel, DAC Filter and Standby Timeout selects
-- Subwoofer, Main speaker bass and 12V trigger switches
+- Subwoofer and Main speaker bass switches, and the Subwoofer Level number, once a subwoofer is plugged in. They stay and show unavailable while it is unplugged. A speaker that cannot have a subwoofer never gets them.
+- Night mode switch and Bass and Treble numbers on an Audio Pro speaker that reports MCU tone controls
+- 12V trigger switch
 - DLNA Out: a switch per DLNA renderer the speaker lists, and a DLNA Out switch for the speaker's setting
-- Subwoofer Level and Channel balance numbers
+- Channel balance number
 - Display light
 - Firmware Update (WiiM devices)
 - Bluetooth Output and audio quality sensors (sample rate, bit depth, bit rate)

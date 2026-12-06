@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Amended 2026-12-06: a plugged subwoofer decides when the subwoofer entities are created and whether they are available. `supports_subwoofer` is still the only capability gate.
 
 ## Date
 
@@ -25,13 +25,13 @@ For “**may this device expose feature X in Home Assistant?**” the integratio
 
 **Forbidden** in `custom_components/wiim/`:
 
-- Inferring support from **hardware/runtime state** (e.g. subwoofer **plugged**) to **register** or **omit** an entity.
+- Inferring **support** from hardware or runtime state. A plugged subwoofer is not a capability. `supports_subwoofer` still decides whether the speaker can have those entities. Plug state decides when they are created and whether they are available.
 - Using **`getattr(player, "supports_foo", False)`** when `supports_foo` is not a documented pywiim capability surface (hides `AttributeError` and invents defaults).
 - Using **`config_entry.data["capabilities"]` alone** when a coordinator exists — live **`player.client.capabilities`** must **win** (merged on top) so OTA / refresh cannot lie.
 
 ### 2. Concrete integration rules
 
-- **Subwoofer switch / number:** register iff **`player.supports_subwoofer`** (pywiim).
+- **Subwoofer switch, main speaker bass, and subwoofer level:** the speaker must have **`player.supports_subwoofer`**. The entities are created the first time `player.subwoofer_status` says a subwoofer is plugged (`plugged` is `1` or `True`). They are not created for a speaker that does not support a subwoofer. After they exist they stay, and they are unavailable unless the status says plugged. Turning the subwoofer output on or off does not remove them. Audio Pro MCU sub level is a different register and is not one of these entities.
 - **12V trigger switch:** register iff **`player.client` exists and `bool(player.client.capabilities.get("supports_trigger_out"))`** after pywiim sets that key during detection.
 - **Display light:** register iff **`player.client` exists and `bool(player.client.capabilities.get("supports_display_config"))`** after pywiim sets that key.
 - **`get_enabled_platforms`:** build caps as **`dict(explicit_arg or entry.data) | update(dict(player.client.capabilities))`** when the coordinator is in `hass.data`; **`supports_firmware_install`** comes only from that merged dict — **no** `getattr(player, "supports_firmware_install", …)` fallback.

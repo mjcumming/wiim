@@ -15,10 +15,18 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import WiiMCoordinator
-from .entity import WiimEntity
+from .entity import WiimEntity, async_add_when_subwoofer_plugged, player_subwoofer_plugged
 from .subwoofer_helpers import subwoofer_level_from_status
 
 _LOGGER = logging.getLogger(__name__)
+
+# Audio Pro MCU tone steps. Unitless, not dB. Matches pywiim's -5..+5 register range.
+_MCU_EQ_MIN = -5.0
+_MCU_EQ_MAX = 5.0
+_MCU_BANDS = {
+    "bass": ("Bass", "mcu_bass", "set_mcu_bass"),
+    "treble": ("Treble", "mcu_treble", "set_mcu_treble"),
+}
 
 
 async def async_setup_entry(
@@ -32,16 +40,6 @@ async def async_setup_entry(
 
     entities: list[NumberEntity] = []
 
-    # Subwoofer level: pywiim capability only (supports_subwoofer).
-    try:
-        if player.supports_subwoofer:
-            entities.append(WiiMSubwooferLevelNumber(coordinator, config_entry))
-            _LOGGER.debug("Creating subwoofer level number entity (supports_subwoofer)")
-        else:
-            _LOGGER.debug("Skipping subwoofer level entity - supports_subwoofer false")
-    except Exception as err:
-        _LOGGER.debug("Skipping subwoofer level entity - error checking support: %s", err)
-
     # Channel balance (stereo L/R); pywiim probes supports_channel_balance at runtime
     try:
         if player.supports_channel_balance:
@@ -52,7 +50,27 @@ async def async_setup_entry(
     except Exception as err:
         _LOGGER.debug("Skipping channel balance entity - error checking support: %s", err)
 
+    # Audio Pro MCU bass and treble. The S register is not a connected subwoofer.
+    try:
+        if player.supports_mcu_eq:
+            entities.append(WiiMMcuEqNumber(coordinator, config_entry, "bass"))
+            entities.append(WiiMMcuEqNumber(coordinator, config_entry, "treble"))
+            _LOGGER.debug("Creating Audio Pro bass and treble number entities")
+    except Exception as err:
+        _LOGGER.debug("Skipping Audio Pro tone entities - error checking support: %s", err)
+
     async_add_entities(entities)
+
+    # Created once a subwoofer is plugged in, then kept and marked unavailable while it is not.
+    try:
+        async_add_when_subwoofer_plugged(
+            coordinator,
+            config_entry,
+            async_add_entities,
+            lambda: [WiiMSubwooferLevelNumber(coordinator, config_entry)],
+        )
+    except Exception as err:
+        _LOGGER.debug("Skipping subwoofer level entity - error checking support: %s", err)
     device_name = player.name or config_entry.title or "WiiM Speaker"
     _LOGGER.debug("Created %d number entities for %s", len(entities), device_name)
 
@@ -108,10 +126,13 @@ class WiiMSubwooferLevelNumber(WiimEntity, NumberEntity):
 
     @property
     def available(self) -> bool:
-        """Return entity availability."""
+        """Return entity availability.
+
+        Unplugging the subwoofer keeps the entity and marks it unavailable.
+        """
         return (
             self.coordinator.last_update_success
-            and self.coordinator.player.supports_subwoofer
+            and player_subwoofer_plugged(self.coordinator.player)
             and self._value is not None
         )
 
@@ -207,3 +228,47 @@ class WiiMChannelBalanceNumber(WiimEntity, NumberEntity):
             except (TypeError, ValueError):
                 _LOGGER.debug("Ignoring invalid cached channel balance: %s", cached)
         super()._handle_coordinator_update()
+
+
+class WiiMMcuEqNumber(WiimEntity, NumberEntity):
+    """Bass or treble on an Audio Pro speaker (-5 to +5)."""
+
+    _attr_icon = "mdi:tune"
+    _attr_has_entity_name = True
+    _attr_mode = NumberMode.SLIDER
+    _attr_native_min_value = _MCU_EQ_MIN
+    _attr_native_max_value = _MCU_EQ_MAX
+    _attr_native_step = 1.0
+
+    def __init__(self, coordinator: WiiMCoordinator, config_entry: ConfigEntry, band: str) -> None:
+        """Initialize one MCU tone number."""
+        super().__init__(coordinator, config_entry)
+        name, player_attr, setter = _MCU_BANDS[band]
+        uuid = config_entry.unique_id or coordinator.player.host
+        self._band = band
+        self._player_attr = player_attr
+        self._setter = setter
+        self._attr_unique_id = f"{uuid}_mcu_{band}"
+        self._attr_name = name
+        self._attr_translation_key = f"mcu_{band}"
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the cached MCU level."""
+        value = getattr(self.coordinator.player, self._player_attr)
+        if value is None:
+            return None
+        return float(value)
+
+    @property
+    def available(self) -> bool:
+        """Available once the speaker has reported this level."""
+        return super().available and bool(self.coordinator.player.supports_mcu_eq) and self.native_value is not None
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Set the MCU level."""
+        level = int(max(_MCU_EQ_MIN, min(_MCU_EQ_MAX, value)))
+        setter = getattr(self.coordinator.player, self._setter)
+        async with self.wiim_command(f"set {self._band} to {level}"):
+            await setter(level)
+        self.async_write_ha_state()
