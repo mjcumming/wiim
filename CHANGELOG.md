@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.1.13] - 2026-12-10
+
+### Fixed
+
+- The **Audio Output Mode** select keeps the speaker's own label and sends that output's mode. On a WiiM Amp running firmware 5.0, **Speaker Out** stays on the speakers. When the speaker does not report a list, Amp Ultra falls back to **Speaker Out**, and a WiiM Amp lists only the output it is using. Requires pywiim 3.0.15.
+
+### Changed
+
+- **Dependency**: `pywiim` **3.0.15**.
+
 ## [1.1.12] - 2026-12-10
 
 ### Fixed

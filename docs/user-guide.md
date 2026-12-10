@@ -358,7 +358,7 @@ If a saved PEQ preset is itself named **Off**, it retains that name and the sepa
 
 While the speaker casts to a DLNA renderer, this select shows **DLNA Out**, as the WiiM Home app does. DLNA Out is in the list only then. It cannot be picked to start casting; each DLNA renderer has its own switch for that (see **DLNA Out** under Switches). Choosing another output here ends casting. When casting ends another way, the select returns to the output the speaker had before, which is not always Line Out.
 
-Available options are the outputs the speaker reports. When it does not report a list, they follow the model: a WiiM Amp, Sound, or Sound Lite lists **Speaker Out**, and a streamer lists its jacks (Line Out, Optical Out, Coax Out, plus USB or HDMI where that model has them).
+Available options are the outputs the speaker reports, using the speaker's own label. A WiiM Amp shows **Speaker Out** for its built-in speakers. When the speaker does not report a list, Sound, Sound Lite, and Amp Ultra list **Speaker Out**, a streamer lists its jacks (Line Out, Optical Out, Coax Out, plus USB or Headphone where that model has them), and a WiiM Amp lists only the output it is using.
 
 ```yaml
 action: select.select_option
