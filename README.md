@@ -160,7 +160,7 @@ The Parametric EQ Preset and RoomFit selects load what you've saved in the WiiM 
 
 On WiiM devices the source list follows the WiiM Home app. An input you renamed there shows its new name, and an input you turned off there is hidden. The Current Input sensor also reports streaming services such as Spotify, so an automation can react when someone starts casting.
 
-The Audio Output Mode select lists the outputs your model has, such as Line Out, Optical Out or Speaker Out. Bluetooth devices you've paired in the WiiM Home app appear in the same list as `BT: <name>`. While the speaker casts to a DLNA renderer, the select shows **DLNA Out**, and only then is DLNA Out in the list. It cannot be picked to start casting: each DLNA renderer has its own switch for that. Choosing another output here ends casting. When casting ends another way, the select returns to the output the speaker had before.
+The Audio Output Mode select lists the outputs the speaker reports. When it does not report a list, the options follow the model, such as Line Out, Optical Out, or Speaker Out. Bluetooth devices you've paired in the WiiM Home app appear in the same list as `BT: <name>`. While the speaker casts to a DLNA renderer, the select shows **DLNA Out**, and only then is DLNA Out in the list. It cannot be picked to start casting: each DLNA renderer has its own switch for that. Choosing another output here ends casting. When casting ends another way, the select returns to the output the speaker had before.
 
 ```yaml
 action: select.select_option
