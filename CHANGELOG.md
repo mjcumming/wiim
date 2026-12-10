@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [1.1.12] - 2026-12-10
+
+### Fixed
+
+- The **Audio Output Mode** select uses the outputs the speaker reports. A WiiM Amp and an Audio Pro A10 MkII W show **Speaker Out** instead of Unknown and the streamer jacks ([#270](https://github.com/mjcumming/wiim/issues/270)). When the speaker does not report a list, a WiiM Amp falls back to Speaker Out and a streamer keeps the jacks for that model. Requires pywiim 3.0.14.
+- Setting the volume to 29%, 57%, or 58% no longer lands one percent low. Requires pywiim 3.0.14.
+
+### Changed
+
+- **Dependency**: `pywiim` **3.0.14**.
+
 ## [1.1.11] - 2026-12-06
 
 ### Added
