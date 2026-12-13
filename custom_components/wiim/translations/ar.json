@@ -1,0 +1,254 @@
+{
+  "entity": {
+    "select": {
+      "peq_preset": {
+        "name": "إعداد مسبق للمعادل البارامتري"
+      },
+      "remote_volume_step": {
+        "name": "خطوة ضبط مستوى الصوت"
+      }
+    },
+    "sensor": {
+      "remote_battery": {
+        "name": "البطارية"
+      },
+      "remote_rssi": {
+        "name": "قوة الإشارة"
+      }
+    },
+    "switch": {
+      "night_mode": {
+        "name": "الوضع الليلي"
+      }
+    },
+    "number": {
+      "mcu_bass": {
+        "name": "الجهير"
+      },
+      "mcu_treble": {
+        "name": "الطنين"
+      }
+    },
+    "binary_sensor": {
+      "remote_connected": {
+        "name": "متصل"
+      },
+      "remote_charging": {
+        "name": "يشحن"
+      }
+    }
+  },
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "أدخل عنوان IP لجهاز WiiM. يمكنك العثور عليه في لوحة إدارة الراوتر أو في تطبيق WiiM Home ضمن Device Settings → Network Info.",
+        "data": {
+          "host": "عنوان IP للجهاز"
+        }
+      },
+      "manual": {
+        "title": "إضافة جهاز WiiM",
+        "description": "أدخل عنوان IP لجهاز WiiM.\n\nيمكنك العثور عليه في:\n• لوحة إدارة الراوتر\n• تطبيق WiiM Home → Device Settings → Network Info\n• تطبيقات فحص الشبكة\n\nمثال: {example_ip}",
+        "data": {
+          "host": "عنوان IP للجهاز"
+        }
+      },
+      "discovery": {
+        "description": "تم العثور على {count} من أجهزة WiiM. اختر جهازًا لإضافته:",
+        "data": {
+          "host": "الجهاز"
+        }
+      },
+      "discovery_confirm": {
+        "title": "إضافة {name}؟",
+        "description": "هل تريد إضافة جهاز WiiM هذا إلى Home Assistant؟\n\nالجهاز: **{name}**"
+      }
+    },
+    "error": {
+      "cannot_connect": "تعذّر الاتصال بجهاز WiiM. يرجى التحقق من:\n• صحة عنوان IP\n• تشغيل الجهاز\n• اتصال الجهاز بشبكتك\n• عدم وجود جدار حماية يمنع الاتصال",
+      "invalid_host": "صيغة عنوان IP غير صالحة",
+      "no_host": "لم يتم تقديم عنوان IP للجهاز"
+    },
+    "abort": {
+      "already_configured": "جهاز WiiM هذا مُعدّ مسبقًا",
+      "cannot_connect": "تعذّر الاتصال بالجهاز",
+      "no_host": "لم يتم العثور على جهاز",
+      "reconfigure_successful": "تمت إعادة الإعداد بنجاح"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "إعدادات جهاز WiiM",
+        "description": "اضبط الإعدادات الأساسية للجهاز:",
+        "data": {
+          "volume_step_percent": "مقدار خطوة الصوت (%)",
+          "enable_maintenance_buttons": "أزرار الصيانة"
+        },
+        "data_description": {
+          "volume_step_percent": "مقدار تغيّر مستوى الصوت عند استخدام زرَّي رفع الصوت وخفضه (1-50%). الخطوات الأصغر تمنح تحكمًا أدق.",
+          "enable_maintenance_buttons": "إظهار أزرار صيانة الجهاز (إعادة التشغيل، مزامنة الوقت) لاستكشاف الأخطاء وإصلاحها"
+        }
+      }
+    }
+  },
+  "system_health": {
+    "info": {
+      "configured_devices": "أجهزة WiiM المُعدّة",
+      "reachable_devices": "الأجهزة التي يمكن الوصول إليها",
+      "multiroom_masters": "الأجهزة الرئيسية في التشغيل متعدد الغرف",
+      "multiroom_slaves": "الأجهزة التابعة في التشغيل متعدد الغرف",
+      "first_device_api": "حالة واجهة API لأول جهاز",
+      "integration_version": "إصدار التكامل"
+    }
+  },
+  "services": {
+    "play_url": {
+      "name": "تشغيل رابط",
+      "description": "تشغيل الصوت من رابط (بث إذاعي، ملفات، إلخ).",
+      "fields": {
+        "url": {
+          "name": "الرابط",
+          "description": "رابط الوسائط المراد تشغيلها (بث إذاعي، ملفات صوتية، إلخ)."
+        }
+      }
+    },
+    "play_preset": {
+      "name": "تشغيل إعداد مسبق",
+      "description": "تشغيل إعداد مسبق في الجهاز مُعدّ في تطبيق WiiM. يمكن اختياريًا البدء من مقطع محدد في قائمة تشغيل الإعداد المسبق. بسبب سلوك البرنامج الثابت في WiiM، قد يُستأنف الإعداد المسبق تلقائيًا بعد بضع ثوانٍ عند التبديل إلى مصادر خارجية.",
+      "fields": {
+        "preset": {
+          "name": "رقم الإعداد المسبق",
+          "description": "رقم الإعداد المسبق المراد تشغيله (1-20، حسب الجهاز)."
+        },
+        "index": {
+          "name": "رقم المقطع",
+          "description": "رقم اختياري للمقطع يبدأ من 1 للبدء منه في قائمة تشغيل الإعداد المسبق (مثلًا 1 = من البداية). اتركه فارغًا للاستئناف من آخر موضع."
+        }
+      }
+    },
+    "play_playlist": {
+      "name": "تشغيل قائمة تشغيل",
+      "description": "تشغيل قائمة تشغيل M3U من رابط.",
+      "fields": {
+        "playlist_url": {
+          "name": "رابط قائمة التشغيل",
+          "description": "رابط ملف قائمة التشغيل M3U."
+        }
+      }
+    },
+    "set_eq": {
+      "name": "تعيين المعادل",
+      "description": "تعيين إعداد مسبق للمعادل أو قيم مخصصة لعشرة نطاقات.",
+      "fields": {
+        "preset": {
+          "name": "إعداد المعادل المسبق",
+          "description": "اسم الإعداد المسبق (flat، classical، jazz، vocal، pop، rock، dance، country، blues، custom)."
+        },
+        "custom_values": {
+          "name": "قيم المعادل المخصصة",
+          "description": "قيم المعادل لعشرة نطاقات (من -12 إلى +12 ديسيبل لكل نطاق). مطلوبة عندما يكون الإعداد المسبق 'custom'."
+        }
+      }
+    },
+    "play_notification": {
+      "name": "تشغيل إشعار",
+      "description": "تشغيل صوت إشعار من رابط. قد يُقاطَع التشغيل الحالي وقد لا يُستأنف بعد ذلك.",
+      "fields": {
+        "url": {
+          "name": "رابط الإشعار",
+          "description": "رابط صوت الإشعار المراد تشغيله."
+        }
+      }
+    },
+    "reboot_device": {
+      "name": "إعادة تشغيل الجهاز",
+      "description": "إعادة تشغيل جهاز WiiM. سيكون الجهاز غير متاح مؤقتًا أثناء إعادة التشغيل."
+    },
+    "sync_time": {
+      "name": "مزامنة الوقت",
+      "description": "مزامنة ساعة الجهاز مع وقت Home Assistant."
+    },
+    "set_sleep_timer": {
+      "name": "تعيين مؤقت النوم",
+      "description": "تعيين مؤقت نوم لإيقاف التشغيل تلقائيًا بعد مدة محددة.",
+      "fields": {
+        "sleep_time": {
+          "name": "مدة النوم",
+          "description": "الوقت بالثواني حتى يوقف الجهاز التشغيل (0-7200، أي حتى ساعتين)."
+        }
+      }
+    },
+    "clear_sleep_timer": {
+      "name": "مسح مؤقت النوم",
+      "description": "إلغاء مؤقت النوم الحالي."
+    },
+    "update_alarm": {
+      "name": "تحديث المنبّه",
+      "description": "إنشاء منبّه أو تحديثه على جهاز WiiM. تدعم أجهزة WiiM ثلاث خانات للمنبّه (0-2). يجب أن تكون أوقات المنبّه بتوقيت UTC.",
+      "fields": {
+        "alarm_id": {
+          "name": "معرّف المنبّه",
+          "description": "خانة المنبّه المراد تحديثها (0 أو 1 أو 2)."
+        },
+        "time": {
+          "name": "الوقت",
+          "description": "وقت المنبّه بتوقيت UTC (بصيغة HH:MM:SS، مثل '07:00:00')."
+        },
+        "trigger": {
+          "name": "المُشغّل",
+          "description": "نوع مُشغّل المنبّه (مثل 'daily')."
+        },
+        "operation": {
+          "name": "العملية",
+          "description": "نوع عملية المنبّه (مثل 'playback')."
+        }
+      }
+    },
+    "play_queue": {
+      "name": "تشغيل قائمة الانتظار",
+      "description": "بدء التشغيل من موضع محدد في قائمة الانتظار. يتطلب دعم UPnP.",
+      "fields": {
+        "queue_position": {
+          "name": "الموضع في قائمة الانتظار",
+          "description": "الموضع في قائمة الانتظار لبدء التشغيل منه (فهرس يبدأ من 0)."
+        }
+      }
+    },
+    "remove_from_queue": {
+      "name": "إزالة من قائمة الانتظار",
+      "description": "إزالة عنصر من قائمة انتظار التشغيل في موضع محدد. يتطلب دعم UPnP.",
+      "fields": {
+        "queue_position": {
+          "name": "الموضع في قائمة الانتظار",
+          "description": "الموضع في قائمة الانتظار المراد إزالته (فهرس يبدأ من 0)."
+        }
+      }
+    },
+    "get_queue": {
+      "name": "جلب قائمة الانتظار",
+      "description": "جلب محتويات قائمة الانتظار الحالية مع البيانات الوصفية (العنوان، الفنان، الألبوم، الرابط). يتطلب UPnP ContentDirectory أو PlayQueue BrowseQueue (WiiM Amp/Ultra USB، وWiiM Pro / Pro Plus PlayQueue)."
+    },
+    "scan_bluetooth": {
+      "name": "البحث عن أجهزة Bluetooth",
+      "description": "البحث عن أجهزة Bluetooth القريبة. يستخدم هذا نقاط API غير رسمية وقد لا يعمل مع كل إصدارات البرنامج الثابت.",
+      "fields": {
+        "duration": {
+          "name": "مدة البحث",
+          "description": "مدة البحث بالثواني (يُنصح بـ 3-10)."
+        }
+      }
+    },
+    "set_channel_balance": {
+      "name": "تعيين توازن القنوات",
+      "description": "ضبط التوازن بين القناتين اليسرى واليمنى. يستخدم هذا نقاط API غير رسمية وقد لا يعمل مع كل إصدارات البرنامج الثابت.",
+      "fields": {
+        "balance": {
+          "name": "التوازن",
+          "description": "التوازن من -1.0 (يسار بالكامل) إلى 1.0 (يمين بالكامل). القيمة 0.0 هي المنتصف."
+        }
+      }
+    }
+  }
+}
