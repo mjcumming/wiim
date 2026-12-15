@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.1.14] - 2026-12-15
+
+### Fixed
+
+- Grouping a WiiM speaker uses `multiroom:JoinGroup` with the group leader's uuid. A Sound Lite on firmware 5.2.838341 that answered OK to the old join and stayed solo now joins the group. Arylic, Audio Pro, and other LinkPlay speakers keep the previous join command. Requires pywiim 3.0.16 ([#344](https://github.com/mjcumming/wiim/issues/344)).
+
+### Changed
+
+- **Dependency**: `pywiim` **3.0.16**.
+
 ## [1.1.13] - 2026-12-10
 
 ### Fixed
