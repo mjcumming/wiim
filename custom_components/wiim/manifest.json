@@ -14,7 +14,7 @@
   "issue_tracker": "https://github.com/mjcumming/wiim/issues",
   "quality_scale": "gold",
   "requirements": [
-    "pywiim==3.0.15"
+    "pywiim==3.0.16"
   ],
   "ssdp": [
     {
@@ -22,7 +22,7 @@
       "st": "urn:schemas-upnp-org:device:MediaRenderer:1"
     }
   ],
-  "version": "1.1.13",
+  "version": "1.1.14",
   "zeroconf": [
     {
       "type": "_linkplay._tcp.local."
