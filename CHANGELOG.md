@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.1.15] - 2026-12-18
+
+### Fixed
+
+- Audio Pro C20 source selection now includes HDMI (TV/ARC) and Phono, sends the C20's required case-sensitive HDMI command, and reports Phono correctly. Spurious RCA, USB, and Coaxial choices are omitted. Requires pywiim 3.0.17 ([pywiim#71](https://github.com/mjcumming/pywiim/issues/71)).
+
+### Changed
+
+- **Dependency**: `pywiim` **3.0.17**.
+
 ## [1.1.14] - 2026-12-15
 
 ### Fixed
