@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 5fe36d58584862679a42b368706226614c73401c
+          ref: 822f4b618063a7cce6e7e39226e927d3237b8db7
           persist-credentials: false
       - name: Run repository release checks on the candidate
         env:
