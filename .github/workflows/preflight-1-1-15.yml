@@ -1,0 +1,19 @@
+name: WiiM 1.1.15 Docker preflight
+on:
+  push:
+    branches: ["preflight/wiim-1.1.15-5fe36d58"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 5fe36d58584862679a42b368706226614c73401c
+          persist-credentials: false
+      - name: Run repository release checks on the candidate
+        env:
+          DOCKER_BUILDKIT: "1"
+        run: python3 scripts/prepare_release.py
