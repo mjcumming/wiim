@@ -1,0 +1,254 @@
+{
+  "entity": {
+    "select": {
+      "peq_preset": {
+        "name": "Parametrik EQ Ön Ayarı"
+      },
+      "remote_volume_step": {
+        "name": "Ses ayarı adımı"
+      }
+    },
+    "sensor": {
+      "remote_battery": {
+        "name": "Pil"
+      },
+      "remote_rssi": {
+        "name": "Sinyal gücü"
+      }
+    },
+    "switch": {
+      "night_mode": {
+        "name": "Gece modu"
+      }
+    },
+    "number": {
+      "mcu_bass": {
+        "name": "Bas"
+      },
+      "mcu_treble": {
+        "name": "Tiz"
+      }
+    },
+    "binary_sensor": {
+      "remote_connected": {
+        "name": "Bağlı"
+      },
+      "remote_charging": {
+        "name": "Şarj oluyor"
+      }
+    }
+  },
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "WiiM cihazınızın IP adresini girin. Bunu yönlendiricinizin yönetim panelinde veya WiiM Home uygulamasında Cihaz Ayarları → Ağ Bilgileri altında bulabilirsiniz.",
+        "data": {
+          "host": "Cihaz IP Adresi"
+        }
+      },
+      "manual": {
+        "title": "WiiM Cihazı Ekle",
+        "description": "WiiM cihazınızın IP adresini girin.\n\nBunu şuralarda bulabilirsiniz:\n• Yönlendiricinizin yönetim paneli\n• WiiM Home uygulaması → Cihaz Ayarları → Ağ Bilgileri\n• Ağ tarayıcı uygulamaları\n\nÖrnek: {example_ip}",
+        "data": {
+          "host": "Cihaz IP Adresi"
+        }
+      },
+      "discovery": {
+        "description": "{count} WiiM cihazı bulundu. Eklemek için bir cihaz seçin:",
+        "data": {
+          "host": "Cihaz"
+        }
+      },
+      "discovery_confirm": {
+        "title": "{name} eklensin mi?",
+        "description": "Bu WiiM cihazını Home Assistant'a eklemek istiyor musunuz?\n\nCihaz: **{name}**"
+      }
+    },
+    "error": {
+      "cannot_connect": "WiiM cihazına bağlanılamadı. Lütfen şunları kontrol edin:\n• IP adresi doğru mu\n• Cihaz açık mı\n• Cihaz ağınıza bağlı mı\n• Bağlantıyı engelleyen bir güvenlik duvarı var mı",
+      "invalid_host": "Geçersiz IP adresi biçimi",
+      "no_host": "Cihaz IP adresi girilmedi"
+    },
+    "abort": {
+      "already_configured": "Bu WiiM cihazı zaten yapılandırılmış",
+      "cannot_connect": "Cihaza bağlanılamıyor",
+      "no_host": "Cihaz bulunamadı",
+      "reconfigure_successful": "Yeniden yapılandırma başarılı"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "WiiM Cihaz Ayarları",
+        "description": "Temel cihaz ayarlarını yapılandırın:",
+        "data": {
+          "volume_step_percent": "Ses Adım Boyutu (%)",
+          "enable_maintenance_buttons": "Bakım Düğmeleri"
+        },
+        "data_description": {
+          "volume_step_percent": "Ses açma/kısma düğmeleri kullanıldığında ses değişim miktarı (%1-50). Daha küçük adımlar daha hassas kontrol sağlar.",
+          "enable_maintenance_buttons": "Sorun giderme için cihaz bakım düğmelerini (yeniden başlat, saati eşitle) göster"
+        }
+      }
+    }
+  },
+  "system_health": {
+    "info": {
+      "configured_devices": "Yapılandırılmış WiiM cihazları",
+      "reachable_devices": "Erişilebilir cihazlar",
+      "multiroom_masters": "Çoklu oda ana cihazları",
+      "multiroom_slaves": "Çoklu oda ikincil cihazları",
+      "first_device_api": "İlk cihaz API durumu",
+      "integration_version": "Entegrasyon sürümü"
+    }
+  },
+  "services": {
+    "play_url": {
+      "name": "URL Oynat",
+      "description": "Bir URL'den ses oynatır (radyo yayınları, ses dosyaları vb.).",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "Oynatılacak medyanın URL'si (radyo yayınları, ses dosyaları vb.)."
+        }
+      }
+    },
+    "play_preset": {
+      "name": "Ön Ayar Oynat",
+      "description": "WiiM uygulamasında yapılandırılmış bir donanım ön ayarını oynatır. İsteğe bağlı olarak ön ayar çalma listesinde belirli bir parça sırasından başlatılabilir. WiiM aygıt yazılımı davranışı nedeniyle, harici kaynaklara geçildiğinde ön ayarlar birkaç saniye sonra otomatik olarak devam edebilir.",
+      "fields": {
+        "preset": {
+          "name": "Ön Ayar Numarası",
+          "description": "Oynatılacak ön ayar numarası (cihaza bağlı olarak 1-20)."
+        },
+        "index": {
+          "name": "Parça Sırası",
+          "description": "Ön ayar çalma listesinde başlanacak isteğe bağlı 1 tabanlı parça sırası (ör. 1 = baştan). Son konumdan devam etmek için boş bırakın."
+        }
+      }
+    },
+    "play_playlist": {
+      "name": "Çalma Listesi Oynat",
+      "description": "Bir URL'den M3U çalma listesi oynatır.",
+      "fields": {
+        "playlist_url": {
+          "name": "Çalma Listesi URL'si",
+          "description": "M3U çalma listesi dosyasının URL'si."
+        }
+      }
+    },
+    "set_eq": {
+      "name": "Ekolayzer Ayarla",
+      "description": "Ekolayzer ön ayarını veya özel 10 bantlı değerleri ayarlar.",
+      "fields": {
+        "preset": {
+          "name": "EQ Ön Ayarı",
+          "description": "Ön ayar adı (flat, classical, jazz, vocal, pop, rock, dance, country, blues, custom)."
+        },
+        "custom_values": {
+          "name": "Özel EQ Değerleri",
+          "description": "10 bantlı EQ değerleri (bant başına -12 ile +12 dB arası). Ön ayar 'custom' olduğunda gereklidir."
+        }
+      }
+    },
+    "play_notification": {
+      "name": "Bildirim Oynat",
+      "description": "Bir URL'den bildirim sesi oynatır. Mevcut oynatma kesintiye uğrayabilir ve sonrasında devam etmeyebilir.",
+      "fields": {
+        "url": {
+          "name": "Bildirim URL'si",
+          "description": "Oynatılacak bildirim sesinin URL'si."
+        }
+      }
+    },
+    "reboot_device": {
+      "name": "Cihazı Yeniden Başlat",
+      "description": "WiiM cihazını yeniden başlatır. Yeniden başlatma sırasında cihaz geçici olarak erişilemez olur."
+    },
+    "sync_time": {
+      "name": "Saati Eşitle",
+      "description": "Cihaz saatini Home Assistant saatiyle eşitler."
+    },
+    "set_sleep_timer": {
+      "name": "Uyku Zamanlayıcısı Ayarla",
+      "description": "Belirtilen sürenin sonunda oynatmayı otomatik olarak durdurmak için uyku zamanlayıcısı ayarlar.",
+      "fields": {
+        "sleep_time": {
+          "name": "Uyku Süresi",
+          "description": "Cihazın oynatmayı durdurmasına kadar geçecek saniye cinsinden süre (0-7200, yani en fazla 2 saat)."
+        }
+      }
+    },
+    "clear_sleep_timer": {
+      "name": "Uyku Zamanlayıcısını Temizle",
+      "description": "Mevcut uyku zamanlayıcısını iptal eder."
+    },
+    "update_alarm": {
+      "name": "Alarmı Güncelle",
+      "description": "WiiM cihazında bir alarm oluşturur veya günceller. WiiM cihazları 3 alarm yuvasını (0-2) destekler. Alarm saatleri UTC biçiminde olmalıdır.",
+      "fields": {
+        "alarm_id": {
+          "name": "Alarm Kimliği",
+          "description": "Güncellenecek alarm yuvası (0, 1 veya 2)."
+        },
+        "time": {
+          "name": "Saat",
+          "description": "UTC cinsinden alarm saati (HH:MM:SS biçimi, ör. '07:00:00')."
+        },
+        "trigger": {
+          "name": "Tetikleyici",
+          "description": "Alarm tetikleyici türü (ör. 'daily')."
+        },
+        "operation": {
+          "name": "İşlem",
+          "description": "Alarm işlem türü (ör. 'playback')."
+        }
+      }
+    },
+    "play_queue": {
+      "name": "Sırayı Oynat",
+      "description": "Oynatma sırasında belirli bir konumdan oynatmaya başlar. UPnP desteği gerektirir.",
+      "fields": {
+        "queue_position": {
+          "name": "Sıra Konumu",
+          "description": "Oynatmaya başlanacak sıra konumu (0 tabanlı dizin)."
+        }
+      }
+    },
+    "remove_from_queue": {
+      "name": "Sıradan Kaldır",
+      "description": "Oynatma sırasından belirli bir konumdaki öğeyi kaldırır. UPnP desteği gerektirir.",
+      "fields": {
+        "queue_position": {
+          "name": "Sıra Konumu",
+          "description": "Kaldırılacak öğenin sıra konumu (0 tabanlı dizin)."
+        }
+      }
+    },
+    "get_queue": {
+      "name": "Sırayı Al",
+      "description": "Mevcut oynatma sırası içeriğini üst verilerle (başlık, sanatçı, albüm, URL) alır. UPnP ContentDirectory veya PlayQueue BrowseQueue gerektirir (WiiM Amp/Ultra USB ve WiiM Pro / Pro Plus PlayQueue)."
+    },
+    "scan_bluetooth": {
+      "name": "Bluetooth Cihazlarını Tara",
+      "description": "Yakındaki Bluetooth cihazlarını tarar. Resmî olmayan API uç noktalarını kullanır ve tüm aygıt yazılımı sürümlerinde çalışmayabilir.",
+      "fields": {
+        "duration": {
+          "name": "Tarama Süresi",
+          "description": "Saniye cinsinden tarama süresi (3-10 önerilir)."
+        }
+      }
+    },
+    "set_channel_balance": {
+      "name": "Kanal Dengesini Ayarla",
+      "description": "Sol/sağ kanal dengesini ayarlar. Resmî olmayan API uç noktalarını kullanır ve tüm aygıt yazılımı sürümlerinde çalışmayabilir.",
+      "fields": {
+        "balance": {
+          "name": "Denge",
+          "description": "-1.0 (tam sol) ile 1.0 (tam sağ) arasında denge değeri. 0.0 ortadır."
+        }
+      }
+    }
+  }
+}

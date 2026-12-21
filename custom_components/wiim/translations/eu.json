@@ -1,0 +1,254 @@
+{
+  "entity": {
+    "select": {
+      "peq_preset": {
+        "name": "EQ parametrikoaren aurrezarpena"
+      },
+      "remote_volume_step": {
+        "name": "Bolumena doitzeko urratsa"
+      }
+    },
+    "sensor": {
+      "remote_battery": {
+        "name": "Bateria"
+      },
+      "remote_rssi": {
+        "name": "Seinalearen indarra"
+      }
+    },
+    "switch": {
+      "night_mode": {
+        "name": "Gau-modua"
+      }
+    },
+    "number": {
+      "mcu_bass": {
+        "name": "Baxuak"
+      },
+      "mcu_treble": {
+        "name": "Altuak"
+      }
+    },
+    "binary_sensor": {
+      "remote_connected": {
+        "name": "Konektatuta"
+      },
+      "remote_charging": {
+        "name": "Kargatzen"
+      }
+    }
+  },
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Sartu zure WiiM gailuaren IP helbidea. Bideratzailearen administrazio-panelean edo WiiM Home aplikazioan aurki dezakezu, Device Settings → Network Info atalean.",
+        "data": {
+          "host": "Gailuaren IP helbidea"
+        }
+      },
+      "manual": {
+        "title": "Gehitu WiiM gailua",
+        "description": "Sartu zure WiiM gailuaren IP helbidea.\n\nHemen aurki dezakezu:\n• Bideratzailearen administrazio-panelean\n• WiiM Home aplikazioa → Device Settings → Network Info\n• Sarea eskaneatzeko aplikazioetan\n\nAdibidea: {example_ip}",
+        "data": {
+          "host": "Gailuaren IP helbidea"
+        }
+      },
+      "discovery": {
+        "description": "{count} WiiM gailu aurkitu dira. Hautatu gehitu nahi duzun gailua:",
+        "data": {
+          "host": "Gailua"
+        }
+      },
+      "discovery_confirm": {
+        "title": "Gehitu {name} gailua?",
+        "description": "WiiM gailu hau Home Assistant-era gehitu nahi duzu?\n\nGailua: **{name}**"
+      }
+    },
+    "error": {
+      "cannot_connect": "Ezin izan da WiiM gailura konektatu. Egiaztatu:\n• IP helbidea zuzena dela\n• Gailua piztuta dagoela\n• Gailua zure sarera konektatuta dagoela\n• Suebakiren batek ez duela konexioa blokeatzen",
+      "invalid_host": "IP helbidearen formatu baliogabea",
+      "no_host": "Ez da gailuaren IP helbiderik eman"
+    },
+    "abort": {
+      "already_configured": "WiiM gailu hau dagoeneko konfiguratuta dago",
+      "cannot_connect": "Ezin izan da gailura konektatu",
+      "no_host": "Ez da gailurik aurkitu",
+      "reconfigure_successful": "Berriro konfiguratu da"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "WiiM gailuaren ezarpenak",
+        "description": "Konfiguratu gailuaren oinarrizko ezarpenak:",
+        "data": {
+          "volume_step_percent": "Bolumen-urratsaren tamaina (%)",
+          "enable_maintenance_buttons": "Mantentze-botoiak"
+        },
+        "data_description": {
+          "volume_step_percent": "Bolumena igotzeko/jaisteko botoiak erabiltzean bolumena zenbat aldatzen den (1-50%). Urrats txikiagoekin kontrol finagoa lortzen da.",
+          "enable_maintenance_buttons": "Erakutsi gailuaren mantentze-botoiak (berrabiarazi, ordua sinkronizatu) arazoak konpontzeko"
+        }
+      }
+    }
+  },
+  "system_health": {
+    "info": {
+      "configured_devices": "Konfiguratutako WiiM gailuak",
+      "reachable_devices": "Gailu eskuragarriak",
+      "multiroom_masters": "Gela anitzeko gailu nagusiak",
+      "multiroom_slaves": "Gela anitzeko menpeko gailuak",
+      "first_device_api": "Lehen gailuaren APIaren egoera",
+      "integration_version": "Integrazioaren bertsioa"
+    }
+  },
+  "services": {
+    "play_url": {
+      "name": "Erreproduzitu URLa",
+      "description": "Erreproduzitu audioa URL batetik (irrati-transmisioak, fitxategiak, etab.).",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "Erreproduzitu beharreko multimedia-edukiaren URLa (irrati-transmisioak, audio-fitxategiak, etab.)."
+        }
+      }
+    },
+    "play_preset": {
+      "name": "Erreproduzitu aurrezarpena",
+      "description": "Erreproduzitu WiiM aplikazioan konfiguratutako hardware-aurrezarpen bat. Aukeran, aurrezarpenaren erreprodukzio-zerrendako pista jakin batetik has daiteke. WiiM firmwarearen portaera dela eta, baliteke aurrezarpenak automatikoki berriro hastea segundo batzuen buruan, kanpoko iturrietara aldatzean.",
+      "fields": {
+        "preset": {
+          "name": "Aurrezarpen-zenbakia",
+          "description": "Erreproduzitu beharreko aurrezarpenaren zenbakia (1-20, gailuaren araberakoa)."
+        },
+        "index": {
+          "name": "Pistaren indizea",
+          "description": "Aurrezarpenaren erreprodukzio-zerrendan hasteko pistaren indizea, aukerakoa eta 1etik hasita (adib. 1 = hasieratik). Utzi hutsik azken posiziotik jarraitzeko."
+        }
+      }
+    },
+    "play_playlist": {
+      "name": "Erreproduzitu erreprodukzio-zerrenda",
+      "description": "Erreproduzitu M3U erreprodukzio-zerrenda bat URL batetik.",
+      "fields": {
+        "playlist_url": {
+          "name": "Erreprodukzio-zerrendaren URLa",
+          "description": "M3U erreprodukzio-zerrendaren fitxategiaren URLa."
+        }
+      }
+    },
+    "set_eq": {
+      "name": "Ezarri ekualizadorea",
+      "description": "Ezarri ekualizadorearen aurrezarpena edo 10 bandako balio pertsonalizatuak.",
+      "fields": {
+        "preset": {
+          "name": "EQ aurrezarpena",
+          "description": "Aurrezarpenaren izena (flat, classical, jazz, vocal, pop, rock, dance, country, blues, custom)."
+        },
+        "custom_values": {
+          "name": "EQ balio pertsonalizatuak",
+          "description": "10 bandako EQ balioak (-12 eta +12 dB artean banda bakoitzeko). Derrigorrezkoa aurrezarpena 'custom' denean."
+        }
+      }
+    },
+    "play_notification": {
+      "name": "Erreproduzitu jakinarazpena",
+      "description": "Erreproduzitu jakinarazpen-soinu bat URL batetik. Uneko erreprodukzioa eten daiteke, eta baliteke gero berriro ez hastea.",
+      "fields": {
+        "url": {
+          "name": "Jakinarazpenaren URLa",
+          "description": "Erreproduzitu beharreko jakinarazpen-soinuaren URLa."
+        }
+      }
+    },
+    "reboot_device": {
+      "name": "Berrabiarazi gailua",
+      "description": "Berrabiarazi WiiM gailua. Gailua ez da aldi baterako erabilgarri egongo berrabiaraztean."
+    },
+    "sync_time": {
+      "name": "Sinkronizatu ordua",
+      "description": "Sinkronizatu gailuaren erlojua Home Assistant-en orduarekin."
+    },
+    "set_sleep_timer": {
+      "name": "Ezarri lo-tenporizadorea",
+      "description": "Ezarri lo-tenporizadore bat, zehaztutako denbora igarotakoan erreprodukzioa automatikoki gelditzeko.",
+      "fields": {
+        "sleep_time": {
+          "name": "Lo-tenporizadorearen iraupena",
+          "description": "Gailuak erreprodukzioa gelditu arteko denbora, segundotan (0-7200, hau da, 2 ordu arte)."
+        }
+      }
+    },
+    "clear_sleep_timer": {
+      "name": "Kendu lo-tenporizadorea",
+      "description": "Utzi bertan behera uneko lo-tenporizadorea."
+    },
+    "update_alarm": {
+      "name": "Eguneratu alarma",
+      "description": "Sortu edo eguneratu alarma bat WiiM gailuan. WiiM gailuek 3 alarma-zirrikitu onartzen dituzte (0-2). Alarmen orduek UTC formatuan egon behar dute.",
+      "fields": {
+        "alarm_id": {
+          "name": "Alarmaren IDa",
+          "description": "Eguneratu beharreko alarma-zirrikitua (0, 1 edo 2)."
+        },
+        "time": {
+          "name": "Ordua",
+          "description": "Alarmaren ordua, UTC formatuan (HH:MM:SS, adib. '07:00:00')."
+        },
+        "trigger": {
+          "name": "Abiarazlea",
+          "description": "Alarmaren abiarazle mota (adib. 'daily')."
+        },
+        "operation": {
+          "name": "Eragiketa",
+          "description": "Alarmaren eragiketa mota (adib. 'playback')."
+        }
+      }
+    },
+    "play_queue": {
+      "name": "Erreproduzitu ilara",
+      "description": "Hasi erreproduzitzen ilarako posizio jakin batetik. UPnP euskarria behar du.",
+      "fields": {
+        "queue_position": {
+          "name": "Ilarako posizioa",
+          "description": "Erreproduzitzen hasteko ilarako posizioa (0tik hasitako indizea)."
+        }
+      }
+    },
+    "remove_from_queue": {
+      "name": "Kendu ilaratik",
+      "description": "Kendu elementu bat erreprodukzio-ilaratik, posizio jakin batean. UPnP euskarria behar du.",
+      "fields": {
+        "queue_position": {
+          "name": "Ilarako posizioa",
+          "description": "Kendu beharreko ilarako posizioa (0tik hasitako indizea)."
+        }
+      }
+    },
+    "get_queue": {
+      "name": "Lortu ilara",
+      "description": "Lortu uneko ilararen edukia metadatuekin (titulua, artista, albuma, URLa). UPnP ContentDirectory edo PlayQueue BrowseQueue behar du (WiiM Amp/Ultra USB, eta WiiM Pro / Pro Plus PlayQueue)."
+    },
+    "scan_bluetooth": {
+      "name": "Bilatu Bluetooth gailuak",
+      "description": "Bilatu inguruko Bluetooth gailuak. API amaiera-puntu ez-ofizialak erabiltzen ditu, eta baliteke firmware-bertsio guztietan ez funtzionatzea.",
+      "fields": {
+        "duration": {
+          "name": "Bilaketaren iraupena",
+          "description": "Bilaketak zenbat segundo iraun behar duen (3-10 gomendatzen da)."
+        }
+      }
+    },
+    "set_channel_balance": {
+      "name": "Ezarri kanalen balantzea",
+      "description": "Doitu ezker/eskuin kanalen balantzea. API amaiera-puntu ez-ofizialak erabiltzen ditu, eta baliteke firmware-bertsio guztietan ez funtzionatzea.",
+      "fields": {
+        "balance": {
+          "name": "Balantzea",
+          "description": "Balantzea, -1.0 (guztiz ezkerrera) eta 1.0 (guztiz eskuinera) artean. 0.0 erdigunea da."
+        }
+      }
+    }
+  }
+}

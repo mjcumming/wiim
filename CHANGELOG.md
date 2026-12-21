@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [1.1.15] - 2026-12-21
+
+### Added
+
+- WiiM setup, settings, entity names, diagnostics, and actions are now available in Arabic ([#343](https://github.com/mjcumming/wiim/pull/343)), Basque ([#347](https://github.com/mjcumming/wiim/pull/347)), Spanish ([#348](https://github.com/mjcumming/wiim/pull/348)), and Turkish ([#350](https://github.com/mjcumming/wiim/pull/350)).
+
+### Fixed
+
+- Audio Pro C20 source selection now includes HDMI (TV/ARC) and Phono, sends the C20's required case-sensitive HDMI command, and reports Phono correctly. Spurious RCA, USB, and Coaxial choices are omitted. Requires pywiim 3.0.17 ([pywiim#71](https://github.com/mjcumming/pywiim/issues/71)).
+
+### Changed
+
+- **Dependency**: `pywiim` **3.0.17**.
+
 ## [1.1.14] - 2026-12-15
 
 ### Fixed

@@ -1,0 +1,254 @@
+{
+  "entity": {
+    "select": {
+      "peq_preset": {
+        "name": "Preajuste de EQ paramétrico"
+      },
+      "remote_volume_step": {
+        "name": "Paso de ajuste de volumen"
+      }
+    },
+    "sensor": {
+      "remote_battery": {
+        "name": "Batería"
+      },
+      "remote_rssi": {
+        "name": "Intensidad de la señal"
+      }
+    },
+    "switch": {
+      "night_mode": {
+        "name": "Modo nocturno"
+      }
+    },
+    "number": {
+      "mcu_bass": {
+        "name": "Graves"
+      },
+      "mcu_treble": {
+        "name": "Agudos"
+      }
+    },
+    "binary_sensor": {
+      "remote_connected": {
+        "name": "Conectado"
+      },
+      "remote_charging": {
+        "name": "Cargando"
+      }
+    }
+  },
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Introduce la dirección IP de tu dispositivo WiiM. Puedes encontrarla en el panel de administración del router o en la aplicación WiiM Home, en Device Settings → Network Info.",
+        "data": {
+          "host": "Dirección IP del dispositivo"
+        }
+      },
+      "manual": {
+        "title": "Añadir dispositivo WiiM",
+        "description": "Introduce la dirección IP de tu dispositivo WiiM.\n\nPuedes encontrarla en:\n• El panel de administración del router\n• Aplicación WiiM Home → Device Settings → Network Info\n• Aplicaciones de escaneo de red\n\nEjemplo: {example_ip}",
+        "data": {
+          "host": "Dirección IP del dispositivo"
+        }
+      },
+      "discovery": {
+        "description": "Se han encontrado {count} dispositivo(s) WiiM. Selecciona el dispositivo que quieres añadir:",
+        "data": {
+          "host": "Dispositivo"
+        }
+      },
+      "discovery_confirm": {
+        "title": "¿Añadir {name}?",
+        "description": "¿Quieres añadir este dispositivo WiiM a Home Assistant?\n\nDispositivo: **{name}**"
+      }
+    },
+    "error": {
+      "cannot_connect": "No se ha podido conectar con el dispositivo WiiM. Comprueba que:\n• La dirección IP es correcta\n• El dispositivo está encendido\n• El dispositivo está conectado a tu red\n• Ningún cortafuegos bloquea la conexión",
+      "invalid_host": "Formato de dirección IP no válido",
+      "no_host": "No se ha proporcionado la dirección IP del dispositivo"
+    },
+    "abort": {
+      "already_configured": "Este dispositivo WiiM ya está configurado",
+      "cannot_connect": "No se ha podido conectar con el dispositivo",
+      "no_host": "No se ha encontrado ningún dispositivo",
+      "reconfigure_successful": "La reconfiguración se ha realizado correctamente"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ajustes del dispositivo WiiM",
+        "description": "Configura los ajustes esenciales del dispositivo:",
+        "data": {
+          "volume_step_percent": "Tamaño del paso de volumen (%)",
+          "enable_maintenance_buttons": "Botones de mantenimiento"
+        },
+        "data_description": {
+          "volume_step_percent": "Cantidad que cambia el volumen al usar los botones de subir/bajar volumen (1-50%). Los pasos más pequeños permiten un control más preciso.",
+          "enable_maintenance_buttons": "Mostrar los botones de mantenimiento del dispositivo (reiniciar, sincronizar la hora) para solucionar problemas"
+        }
+      }
+    }
+  },
+  "system_health": {
+    "info": {
+      "configured_devices": "Dispositivos WiiM configurados",
+      "reachable_devices": "Dispositivos accesibles",
+      "multiroom_masters": "Dispositivos principales multihabitación",
+      "multiroom_slaves": "Dispositivos secundarios multihabitación",
+      "first_device_api": "Estado de la API del primer dispositivo",
+      "integration_version": "Versión de la integración"
+    }
+  },
+  "services": {
+    "play_url": {
+      "name": "Reproducir URL",
+      "description": "Reproduce audio desde una URL (emisiones de radio, archivos, etc.).",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "URL del contenido multimedia que se va a reproducir (emisiones de radio, archivos de audio, etc.)."
+        }
+      }
+    },
+    "play_preset": {
+      "name": "Reproducir preajuste",
+      "description": "Reproduce un preajuste de hardware configurado en la aplicación WiiM. Opcionalmente, puede empezar en un índice de pista concreto de la lista de reproducción del preajuste. Debido al comportamiento del firmware de WiiM, los preajustes pueden reanudarse automáticamente al cabo de unos segundos al cambiar a fuentes externas.",
+      "fields": {
+        "preset": {
+          "name": "Número de preajuste",
+          "description": "Número del preajuste que se va a reproducir (1-20, según el dispositivo)."
+        },
+        "index": {
+          "name": "Índice de pista",
+          "description": "Índice de pista opcional, empezando por 1, desde el que comenzar en la lista de reproducción del preajuste (p. ej., 1 = desde el principio). Omítelo para reanudar desde la última posición."
+        }
+      }
+    },
+    "play_playlist": {
+      "name": "Reproducir lista de reproducción",
+      "description": "Reproduce una lista de reproducción M3U desde una URL.",
+      "fields": {
+        "playlist_url": {
+          "name": "URL de la lista de reproducción",
+          "description": "URL del archivo de lista de reproducción M3U."
+        }
+      }
+    },
+    "set_eq": {
+      "name": "Configurar ecualizador",
+      "description": "Establece el preajuste del ecualizador o valores personalizados de 10 bandas.",
+      "fields": {
+        "preset": {
+          "name": "Preajuste de EQ",
+          "description": "Nombre del preajuste (flat, classical, jazz, vocal, pop, rock, dance, country, blues, custom)."
+        },
+        "custom_values": {
+          "name": "Valores de EQ personalizados",
+          "description": "Valores de EQ de 10 bandas (de -12 a +12 dB por banda). Obligatorio cuando el preajuste es 'custom'."
+        }
+      }
+    },
+    "play_notification": {
+      "name": "Reproducir notificación",
+      "description": "Reproduce un sonido de notificación desde una URL. La reproducción actual puede interrumpirse y es posible que no se reanude después.",
+      "fields": {
+        "url": {
+          "name": "URL de la notificación",
+          "description": "URL del sonido de notificación que se va a reproducir."
+        }
+      }
+    },
+    "reboot_device": {
+      "name": "Reiniciar dispositivo",
+      "description": "Reinicia el dispositivo WiiM. El dispositivo no estará disponible temporalmente durante el reinicio."
+    },
+    "sync_time": {
+      "name": "Sincronizar hora",
+      "description": "Sincroniza el reloj del dispositivo con la hora de Home Assistant."
+    },
+    "set_sleep_timer": {
+      "name": "Configurar temporizador de apagado",
+      "description": "Configura un temporizador de apagado para detener automáticamente la reproducción tras un tiempo determinado.",
+      "fields": {
+        "sleep_time": {
+          "name": "Tiempo hasta el apagado",
+          "description": "Tiempo en segundos hasta que el dispositivo detenga la reproducción (0-7200, es decir, hasta 2 horas)."
+        }
+      }
+    },
+    "clear_sleep_timer": {
+      "name": "Borrar temporizador de apagado",
+      "description": "Cancela el temporizador de apagado actual."
+    },
+    "update_alarm": {
+      "name": "Actualizar alarma",
+      "description": "Crea o actualiza una alarma en el dispositivo WiiM. Los dispositivos WiiM admiten 3 ranuras de alarma (0-2). Las horas de alarma deben estar en formato UTC.",
+      "fields": {
+        "alarm_id": {
+          "name": "ID de alarma",
+          "description": "Ranura de alarma que se va a actualizar (0, 1 o 2)."
+        },
+        "time": {
+          "name": "Hora",
+          "description": "Hora de la alarma en UTC (formato HH:MM:SS, p. ej., '07:00:00')."
+        },
+        "trigger": {
+          "name": "Activador",
+          "description": "Tipo de activador de la alarma (p. ej., 'daily')."
+        },
+        "operation": {
+          "name": "Operación",
+          "description": "Tipo de operación de la alarma (p. ej., 'playback')."
+        }
+      }
+    },
+    "play_queue": {
+      "name": "Reproducir cola",
+      "description": "Empieza a reproducir desde una posición concreta de la cola. Requiere compatibilidad con UPnP.",
+      "fields": {
+        "queue_position": {
+          "name": "Posición en la cola",
+          "description": "Posición de la cola desde la que empezar a reproducir (índice basado en 0)."
+        }
+      }
+    },
+    "remove_from_queue": {
+      "name": "Quitar de la cola",
+      "description": "Quita un elemento de la cola de reproducción en una posición concreta. Requiere compatibilidad con UPnP.",
+      "fields": {
+        "queue_position": {
+          "name": "Posición en la cola",
+          "description": "Posición de la cola que se va a quitar (índice basado en 0)."
+        }
+      }
+    },
+    "get_queue": {
+      "name": "Obtener cola",
+      "description": "Obtiene el contenido actual de la cola con metadatos (título, artista, álbum, URL). Requiere UPnP ContentDirectory o PlayQueue BrowseQueue (WiiM Amp/Ultra USB, y WiiM Pro / Pro Plus PlayQueue)."
+    },
+    "scan_bluetooth": {
+      "name": "Buscar dispositivos Bluetooth",
+      "description": "Busca dispositivos Bluetooth cercanos. Usa puntos de conexión de API no oficiales y puede que no funcione en todas las versiones de firmware.",
+      "fields": {
+        "duration": {
+          "name": "Duración de la búsqueda",
+          "description": "Tiempo de búsqueda en segundos (se recomiendan 3-10)."
+        }
+      }
+    },
+    "set_channel_balance": {
+      "name": "Ajustar balance de canales",
+      "description": "Ajusta el balance entre los canales izquierdo y derecho. Usa puntos de conexión de API no oficiales y puede que no funcione en todas las versiones de firmware.",
+      "fields": {
+        "balance": {
+          "name": "Balance",
+          "description": "Balance de -1.0 (todo a la izquierda) a 1.0 (todo a la derecha). 0.0 es el centro."
+        }
+      }
+    }
+  }
+}
