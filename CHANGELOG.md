@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.1.15] - 2026-12-21
+
+### Added
+
+- WiiM setup, settings, entity names, diagnostics, and actions are now available in Arabic ([#343](https://github.com/mjcumming/wiim/pull/343)), Basque ([#347](https://github.com/mjcumming/wiim/pull/347)), Spanish ([#348](https://github.com/mjcumming/wiim/pull/348)), and Turkish ([#350](https://github.com/mjcumming/wiim/pull/350)).
+
 ## [1.1.14] - 2026-12-15
 
 ### Fixed
