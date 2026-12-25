@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.1.16] - 2026-12-25
+
+### Fixed
+
+- WiiM Ultra no longer offers Coaxial as an input. Coax Out remains available. Updated pywiim to 3.0.18 ([#353](https://github.com/mjcumming/wiim/issues/353)).
+
 ## [1.1.15] - 2026-12-21
 
 ### Added
